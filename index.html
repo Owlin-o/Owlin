@@ -736,7 +736,37 @@
                 }
                 if (!raw) return defaultState();
                 const parsed = JSON.parse(raw);
-// ... existing code ... -->
+                const base = defaultState();
+                const mergedAccounts = { ...base.accounts };
+                const rawAccounts = parsed && typeof parsed.accounts === 'object' && parsed.accounts !== null ? parsed.accounts : {};
+                Object.keys(rawAccounts).forEach((key) => {
+                    const cleanHandle = normalizeHandle(key);
+                    if (cleanHandle) {
+                        mergedAccounts[cleanHandle] = ensureAccountShape(rawAccounts[key], cleanHandle);
+                    }
+                });
+                const activeHandle = normalizeHandle(parsed.activeUser);
+                return {
+                    ...base,
+                    ...parsed,
+                    isSignedIn: Boolean(parsed.isSignedIn && activeHandle && mergedAccounts[activeHandle]),
+                    activeUser: activeHandle && mergedAccounts[activeHandle] ? activeHandle : null,
+                    activeTab: ['chats', 'communities', 'followers', 'calls'].includes(parsed.activeTab) ? parsed.activeTab : 'chats',
+                    authMode: parsed.authMode === 'signup' ? 'signup' : 'signin',
+                    settings: {
+                        ...base.settings,
+                        ...(parsed.settings && typeof parsed.settings === 'object' ? parsed.settings : {})
+                    },
+                    accounts: mergedAccounts,
+                    servers: Array.isArray(parsed.servers) ? parsed.servers : [],
+                    chats: parsed.chats && typeof parsed.chats === 'object' ? parsed.chats : {},
+                    calls: Array.isArray(parsed.calls) ? parsed.calls : []
+                };
+            } catch (err) {
+                return defaultState();
+            }
+        }
+
         function persistState() {
             try {
                 if (window.localStorage) {
@@ -748,14 +778,6 @@
         }
 
         let app = loadState();
-
-        function persistState() {
-            try {
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
-            } catch (err) {
-                // Ignore storage quota errors
-            }
-        }
 
         const $ = (id) => document.getElementById(id);
 
@@ -1480,10 +1502,19 @@
         };
 
         // Initial boot
-        applyTheme();
-        applyChatAppearance();
-        setAuthMode(app.authMode || 'signin');
-        syncAuthGate();
+        try {
+            applyTheme();
+            applyChatAppearance();
+            setAuthMode(app.authMode || 'signin');
+            syncAuthGate();
+        } catch (bootErr) {
+            showToast('Resetting session');
+            app = defaultState();
+            applyTheme();
+            applyChatAppearance();
+            setAuthMode('signin');
+            syncAuthGate();
+        }
     </script>
 </body>
 </html>
