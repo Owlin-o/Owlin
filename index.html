@@ -512,7 +512,41 @@
         <div id="toast" class="pointer-events-none fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 text-[12.5px] font-semibold shadow-lg opacity-0 transition-opacity duration-200 max-w-[85vw] truncate"></div>
     </div>
 
-    <script>
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, getDoc, setDoc, updateDoc, collection, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        // Paste your free Firebase Spark project config here to sync accounts & messages across all devices
+        const FIREBASE_CONFIG = {
+            apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
+            authDomain: "owlin-1e103.firebaseapp.com",
+            projectId: "owlin-1e103",
+            storageBucket: "owlin-1e103.firebasestorage.app",
+            messagingSenderId: "820630752084",
+            appId: "1:820630752084:web:2ea5a75dbc76af84a2d6c1",
+            measurementId: "G-MYDB5C9LLE"
+        };
+
+        const cloudEnabled = Boolean(FIREBASE_CONFIG.apiKey && FIREBASE_CONFIG.projectId);
+        let fbApp = null;
+        let fbAuth = null;
+        let fbDb = null;
+
+        if (cloudEnabled) {
+            try {
+                fbApp = initializeApp(FIREBASE_CONFIG);
+                fbAuth = getAuth(fbApp);
+                fbDb = getFirestore(fbApp);
+            } catch (err) {
+                console.error('Firebase init failed:', err);
+            }
+        }
+
+        function handleToEmail(username) {
+            return `${username}@chatframe.local`;
+        }
+
         (function () {
             const $ = (id) => document.getElementById(id);
 
@@ -562,6 +596,8 @@
             ];
 
             const STORAGE_KEY = 'mobile_chat_clean_state_v1';
+            let unsubAccounts = null;
+            let unsubServers = null;
 
             function makeAccountData(username, displayName, password) {
                 return {
@@ -603,6 +639,86 @@
                 serverMessages: {},
             };
 
+            async function syncAccountToCloud(username) {
+                if (!cloudEnabled || !fbDb || !username || !app.accounts[username]) return;
+                try {
+                    const safeCopy = { ...app.accounts[username] };
+                    delete safeCopy.password;
+                    await setDoc(doc(fbDb, 'public_chat_users', username), safeCopy, { merge: true });
+                } catch (err) {
+                    console.error('Failed syncing user to Firestore:', err);
+                }
+            }
+
+            async function syncServerToCloud(serverId) {
+                if (!cloudEnabled || !fbDb || !serverId) return;
+                const srv = app.servers.find((s) => s.id === serverId);
+                if (!srv) return;
+                try {
+                    await setDoc(doc(fbDb, 'public_chat_servers', serverId), {
+                        ...srv,
+                        messages: app.serverMessages[serverId] || [],
+                    }, { merge: true });
+                } catch (err) {
+                    console.error('Failed syncing server to Firestore:', err);
+                }
+            }
+
+            function startCloudListeners() {
+                if (!cloudEnabled || !fbDb) return;
+                if (!unsubAccounts) {
+                    unsubAccounts = onSnapshot(collection(fbDb, 'public_chat_users'), (snap) => {
+                        snap.forEach((docSnap) => {
+                            const data = docSnap.data();
+                            const uname = docSnap.id;
+                            const existing = app.accounts[uname] || {};
+                            app.accounts[uname] = {
+                                ...makeAccountData(uname, data.name || uname, existing.password || ''),
+                                ...existing,
+                                ...data,
+                                username: uname,
+                            };
+                        });
+                        if (app.signedIn && app.activeUser) {
+                            syncSettingsProfile();
+                            renderStage();
+                            if (!$('chat-room-screen').classList.contains('translate-x-full')) {
+                                renderRoomMessages();
+                            }
+                            if (!$('find-friends-screen').classList.contains('translate-x-full')) {
+                                renderFindFriendsFrame();
+                            }
+                        }
+                    }, (err) => console.error('Users listener error:', err));
+                }
+
+                if (!unsubServers) {
+                    unsubServers = onSnapshot(collection(fbDb, 'public_chat_servers'), (snap) => {
+                        const loadedServers = [];
+                        const loadedMsgs = {};
+                        snap.forEach((docSnap) => {
+                            const data = docSnap.data();
+                            loadedMsgs[docSnap.id] = Array.isArray(data.messages) ? data.messages : [];
+                            loadedServers.push({
+                                id: docSnap.id,
+                                ownerUsername: data.ownerUsername || '',
+                                name: data.name || 'Server',
+                                description: data.description || '',
+                                iconUrl: data.iconUrl || '',
+                            });
+                        });
+                        app.servers = loadedServers;
+                        app.serverMessages = loadedMsgs;
+                        if (app.signedIn && app.activeTab === 'communities') {
+                            renderStage();
+                        }
+                        if (app.signedIn && app.roomMode === 'server' && app.activeServerId) {
+                            renderRoomMessages();
+                        }
+                    }, (err) => console.error('Servers listener error:', err));
+                }
+            }
+
             function persistState() {
                 try {
                     localStorage.setItem(STORAGE_KEY, JSON.stringify({
@@ -612,6 +728,12 @@
                         serverMessages: app.serverMessages,
                     }));
                 } catch (_) {}
+                if (cloudEnabled && app.activeUser) {
+                    syncAccountToCloud(app.activeUser);
+                    if (app.activeServerId) {
+                        syncServerToCloud(app.activeServerId);
+                    }
+                }
             }
 
             function loadState() {
@@ -998,6 +1120,7 @@
                 if (app.roomMode === 'server' && app.activeServerId) {
                     if (!app.serverMessages[app.activeServerId]) app.serverMessages[app.activeServerId] = [];
                     app.serverMessages[app.activeServerId].push(entry);
+                    syncServerToCloud(app.activeServerId);
                 } else if (app.activeContactId) {
                     const targetHandle = app.activeContactId;
                     if (!current.messages[targetHandle]) current.messages[targetHandle] = [];
@@ -1019,6 +1142,7 @@
                                 isFollowing: false,
                             });
                         }
+                        syncAccountToCloud(targetHandle);
                     }
                 }
 
@@ -1093,6 +1217,7 @@
                             if (liveAcc) liveAcc.followers = Math.max(0, liveAcc.followers - 1);
                         }
                     }
+                    syncAccountToCloud(clean);
                     persistState();
                     openBioModal(clean);
                     if (app.activeTab === 'followers') renderStage();
@@ -1119,14 +1244,17 @@
                 const current = acc();
                 const contact = current.contacts.find((c) => c.id === contactId);
                 if (!contact) return;
+                const clean = contact.handle.replace(/^@/, '');
                 contact.isFollowing = !contact.isFollowing;
                 if (contact.isFollowing) {
                     contact.followers += 1;
-                    current.followers += 1;
+                    if (app.accounts[clean]) app.accounts[clean].followers += 1;
                 } else {
                     contact.followers = Math.max(0, contact.followers - 1);
-                    current.followers = Math.max(0, current.followers - 1);
+                    if (app.accounts[clean]) app.accounts[clean].followers = Math.max(0, app.accounts[clean].followers - 1);
                 }
+                syncAccountToCloud(clean);
+                persistState();
                 showToast(contact.isFollowing ? `Following ${contact.name}` : `Unfollowed ${contact.name}`);
                 if (app.activeTab === 'followers') renderStage();
             }
@@ -1289,7 +1417,10 @@
                     $('sec-add-acc').onclick = () => {
                         openAuthScreen('signup');
                     };
-                    $('sec-logout').onclick = () => {
+                    $('sec-logout').onclick = async () => {
+                        if (cloudEnabled && fbAuth) {
+                            try { await signOut(fbAuth); } catch (_) {}
+                        }
                         app.signedIn = false;
                         openAuthScreen('signin');
                     };
@@ -1312,28 +1443,6 @@
                 }
 
                 setDrawerOpen($('sub-screen'), true);
-            }
-
-            function renderSavedAccounts() {
-                const wrap = $('saved-accounts-list');
-                wrap.innerHTML = Object.values(app.accounts).map((a) => `
-                    <button type="button" data-select-user="${a.username}" class="btn-press w-full rounded-2xl bg-zinc-100 dark:bg-zinc-900 hover:bg-zinc-200/70 dark:hover:bg-zinc-800 px-3.5 py-2.5 flex items-center justify-between text-left">
-                        <div class="min-w-0">
-                            <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${a.name}</p>
-                            <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">@${a.username}</p>
-                        </div>
-                        <span class="text-[11.5px] font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">Fill @</span>
-                    </button>
-                `).join('');
-
-                wrap.querySelectorAll('[data-select-user]').forEach((btn) => {
-                    btn.onclick = () => {
-                        $('signin-username').value = btn.dataset.selectUser;
-                        $('signin-password').value = '';
-                        $('signin-password').focus();
-                        showToast('Enter password to sign in');
-                    };
-                });
             }
 
             function renderFindFriendsFrame() {
@@ -1380,7 +1489,7 @@
                                 <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${c.name}</p>
                                 <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">${c.handle}</p>
                             </div>
-                            <button type="button" data-chat-friend="${c.id}" class="btn-press px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11.5px] font-semibold shrink-0">Chat</button>
+                            <button type="button" data-chat-friend="${c.handle.replace(/^@/, '')}" class="btn-press px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11.5px] font-semibold shrink-0">Chat</button>
                         </div>
                     `).join('')
                     : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No friends added yet</p>`;
@@ -1401,7 +1510,6 @@
                                 followers: 0,
                                 isFriend: true,
                                 isFollowing: false,
-                                color: 'bg-zinc-800',
                             });
                         }
                         if (targetAcc) {
@@ -1416,10 +1524,11 @@
                                     followers: 0,
                                     isFriend: true,
                                     isFollowing: false,
-                                    color: 'bg-zinc-800',
                                 });
                             }
+                            syncAccountToCloud(targetHandle);
                         }
+                        persistState();
                         renderFindFriendsFrame();
                         renderStage();
                         showToast(`Friends with ${displayName}`);
@@ -1432,7 +1541,9 @@
                         current.pendingRequests = current.pendingRequests.filter((h) => h !== targetHandle);
                         if (app.accounts[targetHandle]) {
                             app.accounts[targetHandle].sentRequests = app.accounts[targetHandle].sentRequests.filter((h) => h !== current.username);
+                            syncAccountToCloud(targetHandle);
                         }
+                        persistState();
                         renderFindFriendsFrame();
                         showToast('Request ignored');
                     };
@@ -1466,6 +1577,7 @@
 
             function enterApp() {
                 app.signedIn = true;
+                startCloudListeners();
                 applyAccountAppearance();
                 syncSettingsProfile();
                 renderStage();
@@ -1476,14 +1588,17 @@
             $('theme-toggle').onclick = () => {
                 app.dark = !app.dark;
                 applyTheme();
+                persistState();
             };
             $('auth-theme-toggle').onclick = () => {
                 app.dark = !app.dark;
                 applyTheme();
+                persistState();
             };
             $('settings-theme-badge').onclick = () => {
                 app.dark = !app.dark;
                 applyTheme();
+                persistState();
             };
 
             $('search-input').oninput = () => renderStage();
@@ -1494,13 +1609,21 @@
                 setDrawerOpen($('find-friends-screen'), true);
             };
             $('close-find-friends-btn').onclick = () => setDrawerOpen($('find-friends-screen'), false);
-            $('add-friend-form').onsubmit = (e) => {
+            $('add-friend-form').onsubmit = async (e) => {
                 e.preventDefault();
                 const raw = $('friend-handle-input').value.trim().toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_]/g, '');
                 const current = acc();
                 if (!raw) return showToast('Enter a @username');
-                if (!app.accounts[raw]) return showToast(`@${raw} does not exist`);
                 if (raw === current.username) return showToast('You cannot add yourself');
+
+                if (cloudEnabled && fbDb && !app.accounts[raw]) {
+                    const snap = await getDoc(doc(fbDb, 'public_chat_users', raw));
+                    if (snap.exists()) {
+                        app.accounts[raw] = { ...makeAccountData(raw, snap.data().name || raw, ''), ...snap.data(), username: raw };
+                    }
+                }
+
+                if (!app.accounts[raw]) return showToast(`@${raw} does not exist`);
                 if (current.contacts.some((c) => c.handle === '@' + raw)) return showToast('Already in your friends');
                 if (current.sentRequests.includes(raw)) return showToast('Request already sent');
 
@@ -1509,6 +1632,7 @@
                     app.accounts[raw].pendingRequests.push(current.username);
                 }
                 $('friend-handle-input').value = '';
+                syncAccountToCloud(raw);
                 persistState();
                 renderFindFriendsFrame();
                 showToast(`Friend request sent to @${raw}`);
@@ -1621,6 +1745,7 @@
                     iconUrl: app.uploadedServerIcon,
                 });
                 if (!app.serverMessages[srvId]) app.serverMessages[srvId] = [];
+                syncServerToCloud(srvId);
                 persistState();
                 setDrawerOpen($('create-server-screen'), false);
                 setDrawerOpen($('settings-screen'), false);
@@ -1640,7 +1765,7 @@
                 };
             });
 
-            $('signup-username').oninput = (e) => {
+            $('signup-username').oninput = async (e) => {
                 const clean = e.target.value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
                 e.target.value = clean;
                 const status = $('username-status');
@@ -1648,7 +1773,12 @@
                     status.textContent = '';
                     return;
                 }
-                if (app.accounts[clean]) {
+                let taken = Boolean(app.accounts[clean]);
+                if (!taken && cloudEnabled && fbDb) {
+                    const snap = await getDoc(doc(fbDb, 'public_chat_users', clean));
+                    taken = snap.exists();
+                }
+                if (taken) {
                     status.textContent = 'Username already taken (one per person)';
                     status.className = 'text-[11.5px] mt-1 text-red-500';
                 } else {
@@ -1657,10 +1787,30 @@
                 }
             };
 
-            $('signin-form').onsubmit = (e) => {
+            $('signin-form').onsubmit = async (e) => {
                 e.preventDefault();
                 const uname = $('signin-username').value.trim().toLowerCase().replace(/^@/, '');
                 const pass = $('signin-password').value;
+
+                if (cloudEnabled && fbAuth && fbDb) {
+                    try {
+                        await signInWithEmailAndPassword(fbAuth, handleToEmail(uname), pass);
+                        const snap = await getDoc(doc(fbDb, 'public_chat_users', uname));
+                        app.accounts[uname] = {
+                            ...makeAccountData(uname, snap.exists() ? (snap.data().name || uname) : uname, pass),
+                            ...(snap.exists() ? snap.data() : {}),
+                            username: uname,
+                        };
+                        app.activeUser = uname;
+                        enterApp();
+                        showToast(`Signed in as ${app.accounts[uname].name}`);
+                        return;
+                    } catch (_) {
+                        showToast('Invalid username or password');
+                        return;
+                    }
+                }
+
                 const found = app.accounts[uname];
                 if (!found || found.password !== pass) {
                     showToast('Invalid username or password');
@@ -1671,7 +1821,7 @@
                 showToast(`Signed in as ${found.name}`);
             };
 
-            $('signup-form').onsubmit = (e) => {
+            $('signup-form').onsubmit = async (e) => {
                 e.preventDefault();
                 const display = $('signup-display').value.trim();
                 const uname = $('signup-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
@@ -1680,7 +1830,33 @@
                     showToast('Display name must be 3–20 characters');
                     return;
                 }
-                if (!uname || app.accounts[uname]) {
+                if (!uname) {
+                    showToast('Choose a unique username');
+                    return;
+                }
+
+                if (cloudEnabled && fbAuth && fbDb) {
+                    const existingSnap = await getDoc(doc(fbDb, 'public_chat_users', uname));
+                    if (existingSnap.exists() || app.accounts[uname]) {
+                        showToast('Username already taken');
+                        return;
+                    }
+                    try {
+                        await createUserWithEmailAndPassword(fbAuth, handleToEmail(uname), pass);
+                        app.accounts[uname] = makeAccountData(uname, display, pass);
+                        app.activeUser = uname;
+                        await syncAccountToCloud(uname);
+                        persistState();
+                        enterApp();
+                        showToast(`Welcome, ${display}`);
+                        return;
+                    } catch (err) {
+                        showToast(err?.message || 'Could not create account');
+                        return;
+                    }
+                }
+
+                if (app.accounts[uname]) {
                     showToast('Choose a unique username');
                     return;
                 }
