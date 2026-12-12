@@ -283,14 +283,14 @@
                 </svg>
                 <input id="search-input" type="text" placeholder="Search" class="w-full min-w-0 pl-10 pr-4 py-2.5 rounded-2xl text-sm thick-input" />
             </div>
-
-            <button id="btn-find-friends" type="button" class="w-11 h-11 rounded-2xl surface-card flex items-center justify-center shrink-0 tap-anim" aria-label="Find Friends" title="Find Friends">
+            <button id="btn-find-friends" type="button" class="relative w-11 h-11 rounded-2xl surface-card flex items-center justify-center shrink-0 tap-anim" aria-label="Find Friends" title="Find Friends">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
                     <circle cx="9" cy="7" r="4"></circle>
                     <line x1="19" y1="8" x2="19" y2="14"></line>
                     <line x1="22" y1="11" x2="16" y2="11"></line>
                 </svg>
+                <span id="friends-pending-badge" class="hidden -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-white text-black text-[11px] font-bold flex items-center justify-center border border-black/20">0</span>
             </button>
         </div>
 
@@ -680,8 +680,36 @@
         <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl text-xs font-bold white-pill-btn opacity-0 transition-opacity duration-200"></div>
     </div>
 
-    <script>
-        const STORAGE_KEY = 'owlin_chat_app_state_v1';
+    <script type="module">
+        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+        import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+        const STORAGE_KEY = 'owlin_chat_app_state_v2';
+        const appId = typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'owlin-live-app';
+
+        // Optional custom Firebase config; falls back to global __firebase_config or safe local/cloud sync
+        const MANUAL_FIREBASE_CONFIG = null;
+
+        let cloudDb = null;
+        let cloudReady = false;
+        let cloudUnsub = null;
+        let lastCloudWriteTs = 0;
+
+        function resolveFirebaseConfig() {
+            if (MANUAL_FIREBASE_CONFIG && typeof MANUAL_FIREBASE_CONFIG === 'object' && MANUAL_FIREBASE_CONFIG.apiKey) {
+                return MANUAL_FIREBASE_CONFIG;
+            }
+            try {
+                if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                    const parsed = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+                    if (parsed && parsed.apiKey) return parsed;
+                }
+            } catch (e) {
+                // Ignore parse error
+            }
+            return null;
+        }
 
         const defaultState = () => ({
             isSignedIn: false,
@@ -699,19 +727,15 @@
                 font: 'Inter, sans-serif'
             },
             serverDraftIcon: 'globe',
-            accounts: {
-                mystic_dev: {
-                    username: 'mystic_dev',
-                    displayName: 'Mystic',
-                    password: 'password',
-                    bio: 'Tap to edit profile',
-                    friends: []
-                }
-            },
+            accounts: {},
             servers: [],
             chats: {},
             calls: []
         });
+
+        function normalizeHandle(raw) {
+            return String(raw || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
+        }
 
         function ensureAccountShape(acc, fallbackHandle = '') {
             const handle = normalizeHandle(acc?.username || fallbackHandle);
@@ -720,6 +744,7 @@
                 displayName: acc?.displayName || (handle ? `@${handle}` : 'User'),
                 password: acc?.password || 'password',
                 bio: acc?.bio || 'Tap to edit profile',
+                avatarUrl: acc?.avatarUrl || null,
                 friends: Array.isArray(acc?.friends) ? Array.from(new Set(acc.friends.map(normalizeHandle).filter(Boolean))) : [],
                 incomingRequests: Array.isArray(acc?.incomingRequests) ? Array.from(new Set(acc.incomingRequests.map(normalizeHandle).filter(Boolean))) : [],
                 outgoingRequests: Array.isArray(acc?.outgoingRequests) ? Array.from(new Set(acc.outgoingRequests.map(normalizeHandle).filter(Boolean))) : []
@@ -727,6 +752,7 @@
         }
 
         function loadState() {
+            const base = defaultState();
             try {
                 let raw = null;
                 try {
@@ -734,10 +760,9 @@
                 } catch (storageErr) {
                     raw = null;
                 }
-                if (!raw) return defaultState();
+                if (!raw) return base;
                 const parsed = JSON.parse(raw);
-                const base = defaultState();
-                const mergedAccounts = { ...base.accounts };
+                const mergedAccounts = {};
                 const rawAccounts = parsed && typeof parsed.accounts === 'object' && parsed.accounts !== null ? parsed.accounts : {};
                 Object.keys(rawAccounts).forEach((key) => {
                     const cleanHandle = normalizeHandle(key);
@@ -746,11 +771,12 @@
                     }
                 });
                 const activeHandle = normalizeHandle(parsed.activeUser);
+                const hasAccount = Boolean(activeHandle && mergedAccounts[activeHandle]);
                 return {
                     ...base,
                     ...parsed,
-                    isSignedIn: Boolean(parsed.isSignedIn && activeHandle && mergedAccounts[activeHandle]),
-                    activeUser: activeHandle && mergedAccounts[activeHandle] ? activeHandle : null,
+                    isSignedIn: Boolean((parsed.isSignedIn || hasAccount) && hasAccount),
+                    activeUser: hasAccount ? activeHandle : null,
                     activeTab: ['chats', 'communities', 'followers', 'calls'].includes(parsed.activeTab) ? parsed.activeTab : 'chats',
                     authMode: parsed.authMode === 'signup' ? 'signup' : 'signin',
                     settings: {
@@ -763,7 +789,112 @@
                     calls: Array.isArray(parsed.calls) ? parsed.calls : []
                 };
             } catch (err) {
-                return defaultState();
+                return base;
+            }
+        }
+
+        function mergeCloudSnapshot(remoteData) {
+            if (!remoteData || typeof remoteData !== 'object') return;
+            const remoteAccounts = remoteData.accounts && typeof remoteData.accounts === 'object' ? remoteData.accounts : {};
+            const nextAccounts = { ...app.accounts };
+
+            Object.keys(remoteAccounts).forEach((rawHandle) => {
+                const h = normalizeHandle(rawHandle);
+                if (!h) return;
+                const rem = ensureAccountShape(remoteAccounts[rawHandle], h);
+                const loc = nextAccounts[h] ? ensureAccountShape(nextAccounts[h], h) : null;
+                if (!loc) {
+                    nextAccounts[h] = rem;
+                } else {
+                    nextAccounts[h] = {
+                        ...loc,
+                        displayName: rem.displayName || loc.displayName,
+                        password: rem.password || loc.password,
+                        bio: rem.bio || loc.bio,
+                        avatarUrl: rem.avatarUrl || loc.avatarUrl,
+                        friends: Array.from(new Set([...(loc.friends || []), ...(rem.friends || [])])),
+                        incomingRequests: Array.from(new Set([...(loc.incomingRequests || []), ...(rem.incomingRequests || [])])),
+                        outgoingRequests: Array.from(new Set([...(loc.outgoingRequests || []), ...(rem.outgoingRequests || [])]))
+                    };
+                }
+            });
+
+            // Keep arrays consistent so accepted friends aren't left in pending lists
+            Object.keys(nextAccounts).forEach((h) => {
+                const acc = nextAccounts[h];
+                const friendSet = new Set(acc.friends || []);
+                acc.incomingRequests = (acc.incomingRequests || []).filter((x) => !friendSet.has(x));
+                acc.outgoingRequests = (acc.outgoingRequests || []).filter((x) => !friendSet.has(x));
+            });
+
+            const nextChats = { ...(app.chats || {}) };
+            if (remoteData.chats && typeof remoteData.chats === 'object') {
+                Object.keys(remoteData.chats).forEach((roomId) => {
+                    const remMsgs = Array.isArray(remoteData.chats[roomId]) ? remoteData.chats[roomId] : [];
+                    const locMsgs = Array.isArray(nextChats[roomId]) ? nextChats[roomId] : [];
+                    const seen = new Set();
+                    const combined = [...locMsgs, ...remMsgs].filter((m) => {
+                        if (!m) return false;
+                        const key = `${m.sender || ''}|${m.ts || ''}|${m.text || ''}`;
+                        if (seen.has(key)) return false;
+                        seen.add(key);
+                        return true;
+                    }).sort((a, b) => (a.ts || 0) - (b.ts || 0));
+                    nextChats[roomId] = combined;
+                });
+            }
+
+            const existingServerIds = new Set((app.servers || []).map((s) => s.id));
+            const nextServers = [...(app.servers || [])];
+            if (Array.isArray(remoteData.servers)) {
+                remoteData.servers.forEach((srv) => {
+                    if (srv && srv.id && !existingServerIds.has(srv.id)) {
+                        nextServers.push(srv);
+                        existingServerIds.add(srv.id);
+                    }
+                });
+            }
+
+            app.accounts = nextAccounts;
+            app.chats = nextChats;
+            app.servers = nextServers;
+
+            if (app.activeUser && app.accounts[app.activeUser]) {
+                app.isSignedIn = true;
+            }
+
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
+                }
+            } catch (e) {
+                // Ignore storage restrictions
+            }
+
+            updateFriendsBadge();
+            syncSettingsProfile();
+            renderStage();
+            if ($('friends-modal') && !$('friends-modal').classList.contains('hidden')) {
+                renderFriendsModal();
+            }
+            if (app.activeRoomId) {
+                renderMessagesFeed();
+            }
+        }
+
+        async function syncToCloud() {
+            if (!cloudReady || !cloudDb) return;
+            try {
+                lastCloudWriteTs = Date.now();
+                const sharedDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'owlin_shared_state');
+                await setDoc(sharedDocRef, {
+                    accounts: app.accounts,
+                    chats: app.chats,
+                    servers: app.servers,
+                    updatedAt: lastCloudWriteTs
+                }, { merge: true });
+            } catch (err) {
+                // Keep local state working even if offline
             }
         }
 
@@ -775,6 +906,8 @@
             } catch (err) {
                 // Ignore storage quota or private-mode restrictions on mobile
             }
+            updateFriendsBadge();
+            syncToCloud();
         }
 
         let app = loadState();
@@ -794,13 +927,22 @@
             }, 1900);
         }
 
-        function normalizeHandle(raw) {
-            return String(raw || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
-        }
-
         function getMe() {
             if (!app.activeUser) return null;
             return app.accounts[app.activeUser] || null;
+        }
+
+        function updateFriendsBadge() {
+            const badge = $('friends-pending-badge');
+            const me = getMe();
+            if (!badge) return;
+            const pendingCount = me ? (me.incomingRequests || []).filter((h) => !(me.friends || []).includes(h)).length : 0;
+            if (pendingCount > 0) {
+                badge.textContent = String(pendingCount);
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
         }
 
         function applyTheme() {
@@ -855,8 +997,9 @@
             const displayName = me.displayName || me.username;
             const handle = me.username;
             const bioText = app.settings.privateProfile ? 'Private profile' : (me.bio || app.bio || 'Tap to edit profile');
-            const avatarMarkup = app.avatarUrl
-                ? `<img src="${app.avatarUrl}" alt="${displayName}" class="w-full h-full object-cover" />`
+            const avatarSrc = me.avatarUrl || app.avatarUrl;
+            const avatarMarkup = avatarSrc
+                ? `<img src="${avatarSrc}" alt="${displayName}" class="w-full h-full object-cover" />`
                 : displayName.charAt(0).toUpperCase();
 
             $('settings-display-name').textContent = displayName;
@@ -871,6 +1014,7 @@
 
             $('privacy-handle').textContent = handle;
             $('toggle-private-profile').textContent = app.settings.privateProfile ? 'On' : 'Off';
+            updateFriendsBadge();
         }
 
         function setDrawerOpen(el, open) {
@@ -881,8 +1025,13 @@
 
         function syncAuthGate() {
             const gate = $('auth-gate');
-            const signedIn = Boolean(app.isSignedIn && getMe());
+            const me = getMe();
+            const signedIn = Boolean((app.isSignedIn || me) && me);
+            if (me && !app.isSignedIn) {
+                app.isSignedIn = true;
+            }
             gate.classList.toggle('hidden', signedIn);
+            updateFriendsBadge();
             if (signedIn) {
                 syncSettingsProfile();
                 renderStage();
@@ -974,7 +1123,7 @@
             if (app.activeTab === 'chats') {
                 const friends = (me.friends || []).filter((h) => !q || h.toLowerCase().includes(q));
                 if (friends.length === 0) {
-                    const pendingCount = (me.incomingRequests || []).length;
+                    const pendingCount = (me.incomingRequests || []).filter((h) => !(me.friends || []).includes(h)).length;
                     const hint = pendingCount > 0
                         ? `You have ${pendingCount} pending friend request${pendingCount > 1 ? 's' : ''}. Open Find Friends to accept.`
                         : 'No accepted chats yet. Send a friend request in Find Friends and accept it first.';
@@ -1108,7 +1257,11 @@
             list.querySelectorAll('[data-accept-friend]').forEach((btn) => {
                 btn.onclick = () => {
                     const requester = normalizeHandle(btn.dataset.acceptFriend);
-                    const senderAcc = ensureAccountShape(app.accounts[requester], requester);
+                    const senderAcc = app.accounts[requester] ? ensureAccountShape(app.accounts[requester], requester) : null;
+                    if (!senderAcc) {
+                        showToast(`Account @${requester} not found`);
+                        return;
+                    }
                     app.accounts[requester] = senderAcc;
 
                     me.incomingRequests = (me.incomingRequests || []).filter((x) => x !== requester);
@@ -1158,7 +1311,7 @@
         $('mode-signin-btn').onclick = () => setAuthMode('signin');
         $('mode-signup-btn').onclick = () => setAuthMode('signup');
 
-        $('auth-form').onsubmit = (e) => {
+        $('auth-form').onsubmit = async (e) => {
             e.preventDefault();
             const handle = normalizeHandle($('auth-username').value);
             const password = $('auth-password').value;
@@ -1171,12 +1324,30 @@
                 return;
             }
 
+            // Pull latest shared accounts from cloud before signing in so laptop/phone accounts are recognized
+            if (cloudReady && cloudDb) {
+                try {
+                    const snap = await getDoc(doc(cloudDb, 'artifacts', appId, 'public', 'data', 'owlin_shared_state'));
+                    if (snap.exists()) {
+                        mergeCloudSnapshot(snap.data());
+                    }
+                } catch (err) {
+                    // Continue with local state if offline
+                }
+            }
+
             if (app.authMode === 'signup') {
+                if (app.accounts[handle]) {
+                    errEl.textContent = 'That username already exists. Switch to Sign In.';
+                    errEl.classList.remove('hidden');
+                    return;
+                }
                 app.accounts[handle] = ensureAccountShape({
                     username: handle,
                     displayName: displayNameInput || handle,
                     password,
                     bio: 'Tap to edit profile',
+                    avatarUrl: null,
                     friends: [],
                     incomingRequests: [],
                     outgoingRequests: []
@@ -1192,21 +1363,8 @@
 
             const existing = app.accounts[handle];
             if (!existing) {
-                app.accounts[handle] = ensureAccountShape({
-                    username: handle,
-                    displayName: handle,
-                    password,
-                    bio: 'Tap to edit profile',
-                    friends: [],
-                    incomingRequests: [],
-                    outgoingRequests: []
-                }, handle);
-                app.activeUser = handle;
-                app.isSignedIn = true;
-                errEl.classList.add('hidden');
-                persistState();
-                syncAuthGate();
-                showToast(`Signed in as @${handle}`);
+                errEl.textContent = 'Account does not exist. Create an account first.';
+                errEl.classList.remove('hidden');
                 return;
             }
 
@@ -1283,7 +1441,10 @@
             if (!file) return;
             const reader = new FileReader();
             reader.onload = () => {
-                app.avatarUrl = String(reader.result);
+                const me = getMe();
+                const dataUrl = String(reader.result);
+                app.avatarUrl = dataUrl;
+                if (me) me.avatarUrl = dataUrl;
                 persistState();
                 syncSettingsProfile();
                 showToast('Avatar updated');
@@ -1413,17 +1574,34 @@
         };
         $('close-friends-modal').onclick = () => $('friends-modal').classList.add('hidden');
 
-        $('add-friend-form').onsubmit = (e) => {
+        $('add-friend-form').onsubmit = async (e) => {
             e.preventDefault();
             const me = getMe();
             if (!me) return;
             const handle = normalizeHandle($('friend-handle-input').value);
             if (!handle || handle === me.username) {
-                showToast('Enter another @username');
+                showToast('Enter another existing @username');
                 return;
             }
 
-            const targetAcc = ensureAccountShape(app.accounts[handle], handle);
+            if (cloudReady && cloudDb) {
+                try {
+                    const snap = await getDoc(doc(cloudDb, 'artifacts', appId, 'public', 'data', 'owlin_shared_state'));
+                    if (snap.exists()) {
+                        mergeCloudSnapshot(snap.data());
+                    }
+                } catch (err) {
+                    // Continue with current state
+                }
+            }
+
+            const existingTarget = app.accounts[handle];
+            if (!existingTarget) {
+                showToast(`@${handle} does not exist or is not signed up`);
+                return;
+            }
+
+            const targetAcc = ensureAccountShape(existingTarget, handle);
             app.accounts[handle] = targetAcc;
 
             if ((me.friends || []).includes(handle)) {
@@ -1501,20 +1679,47 @@
             renderStage();
         };
 
-        // Initial boot
-        try {
-            applyTheme();
-            applyChatAppearance();
-            setAuthMode(app.authMode || 'signin');
-            syncAuthGate();
-        } catch (bootErr) {
-            showToast('Resetting session');
-            app = defaultState();
-            applyTheme();
-            applyChatAppearance();
-            setAuthMode('signin');
-            syncAuthGate();
+        async function initCrossDeviceSync() {
+            const cfg = resolveFirebaseConfig();
+            if (!cfg) return;
+            try {
+                const fbApp = initializeApp(cfg);
+                const auth = getAuth(fbApp);
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                cloudDb = getFirestore(fbApp);
+                cloudReady = true;
+
+                const sharedDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'owlin_shared_state');
+                const initialSnap = await getDoc(sharedDocRef);
+                if (initialSnap.exists()) {
+                    mergeCloudSnapshot(initialSnap.data());
+                } else if (Object.keys(app.accounts).length > 0) {
+                    await syncToCloud();
+                }
+
+                if (cloudUnsub) cloudUnsub();
+                cloudUnsub = onSnapshot(sharedDocRef, (snap) => {
+                    if (snap.exists()) {
+                        mergeCloudSnapshot(snap.data());
+                    }
+                }, () => {
+                    // Keep running locally if listener hits an error
+                });
+            } catch (err) {
+                cloudReady = false;
+            }
         }
+
+        // Initial boot (never clears accounts or signs out existing signed-in users)
+        applyTheme();
+        applyChatAppearance();
+        setAuthMode(app.authMode || 'signin');
+        syncAuthGate();
+        initCrossDeviceSync();
     </script>
 </body>
 </html>
