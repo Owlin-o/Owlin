@@ -3,18 +3,18 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Owlin — Chat Web App</title>
+    <title>Owlin — Chat</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Lora:wght@400;600&family=Merriweather:wght@400;700&family=Outfit:wght@400;600;700&family=Quicksand:wght@500;700&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet" />
     <script>
         tailwind.config = {
             darkMode: 'class',
             theme: {
                 extend: {
                     fontFamily: {
-                        sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+                        sans: ['Inter', 'sans-serif'],
                     }
                 }
             }
@@ -22,77 +22,54 @@
     </script>
     <style>
         :root {
-            --bg: #0c0d10;
-            --surface: #15171c;
-            --surface-2: #1e2128;
-            --border: rgba(255, 255, 255, 0.08);
-            --text: #f3f4f6;
-            --muted: #9ca3af;
-            --accent: #6366f1;
+            --bg-app: #f5f5f5;
+            --bg-surface: #ffffff;
+            --bg-subtle: #ebebeb;
+            --bg-input: #efefef;
+            --text-primary: #0a0a0a;
+            --text-secondary: #666666;
+            --border-line: rgba(10, 10, 10, 0.14);
+            --outer-glow: rgba(0, 0, 0, 0.08);
+            --sent-bg: #ffffff;
+            --sent-text: #0a0a0a;
+            --recv-bg: #e7e7e7;
+            --recv-text: #0a0a0a;
         }
-        html:not(.dark) {
-            --bg: #f4f5f7;
-            --surface: #ffffff;
-            --surface-2: #eef0f4;
-            --border: rgba(0, 0, 0, 0.08);
-            --text: #111827;
-            --muted: #6b7280;
-            --accent: #4f46e5;
+
+        html.dark {
+            --bg-app: #0c0c0c;
+            --bg-surface: #141414;
+            --bg-subtle: #1c1c1c;
+            --bg-input: #1f1f1f;
+            --text-primary: #f5f5f5;
+            --text-secondary: #9a9a9a;
+            --border-line: rgba(255, 255, 255, 0.18);
+            --outer-glow: rgba(255, 255, 255, 0.06);
+            --sent-bg: #ffffff;
+            --sent-text: #0a0a0a;
+            --recv-bg: #222222;
+            --recv-text: #f5f5f5;
         }
+
         * {
             box-sizing: border-box;
-            -webkit-tap-highlight-color: transparent;
         }
+
         body {
             margin: 0;
-            font-family: 'Inter', system-ui, -apple-system, sans-serif;
-            background: var(--bg);
-            color: var(--text);
+            background-color: var(--bg-app);
+            color: var(--text-primary);
+            font-family: var(--app-font, 'Inter', sans-serif);
             overflow-x: hidden;
         }
-        .app-shell {
-            width: 100%;
-            max-width: 100vw;
-            min-height: 100dvh;
-            display: flex;
-            flex-direction: column;
-            background: var(--bg);
-            position: relative;
-        }
-        /* Constrain all inline SVGs so icons never blow up */
+
         svg {
-            width: 1.25rem;
-            height: 1.25rem;
-            max-width: 100%;
-            max-height: 100%;
+            width: 18px;
+            height: 18px;
             flex-shrink: 0;
+            display: inline-block;
         }
-        .empty-state svg {
-            width: 2.25rem;
-            height: 2.25rem;
-        }
-        .card-surface {
-            background: var(--surface);
-            border: 1px solid var(--border);
-        }
-        .card-surface-2 {
-            background: var(--surface-2);
-            border: 1px solid var(--border);
-        }
-        .screen-drawer {
-            position: fixed;
-            inset: 0;
-            z-index: 40;
-            background: var(--bg);
-            transform: translateX(100%);
-            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-            display: flex;
-            flex-direction: column;
-            overflow-y: auto;
-        }
-        .screen-drawer.open {
-            transform: translateX(0);
-        }
+
         .no-scrollbar::-webkit-scrollbar {
             display: none;
         }
@@ -100,778 +77,1275 @@
             -ms-overflow-style: none;
             scrollbar-width: none;
         }
+
+        .app-shell {
+            background-color: var(--bg-surface);
+            border: 2px solid var(--border-line);
+            box-shadow: 0 0 0 6px var(--outer-glow), 0 24px 60px rgba(0, 0, 0, 0.35);
+            transition: background-color 0.25s ease, border-color 0.25s ease;
+        }
+
+        .surface-card {
+            background-color: var(--bg-subtle);
+            border: 1.5px solid var(--border-line);
+            box-shadow: 0 0 0 3px var(--outer-glow);
+            transition: transform 0.18s ease, background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .bottom-line-item {
+            position: relative;
+            background-color: transparent;
+            transition: background-color 0.18s ease, transform 0.16s ease;
+        }
+
+        .bottom-line-item:hover {
+            background-color: var(--bg-subtle);
+        }
+
+        .bottom-line-item::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 1.5px;
+            background: linear-gradient(90deg, transparent 0%, var(--border-line) 25%, var(--border-line) 75%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .thick-input {
+            background-color: var(--bg-input);
+            color: var(--text-primary);
+            border: 2px solid var(--border-line);
+            box-shadow: 0 0 0 3px var(--outer-glow);
+            transition: border-color 0.18s ease, background-color 0.18s ease;
+        }
+
+        .thick-input:focus {
+            outline: none;
+            border-color: var(--text-primary);
+        }
+
+        .white-pill-btn {
+            background-color: #ffffff;
+            color: #0a0a0a;
+            border: 2px solid rgba(10, 10, 10, 0.2);
+            box-shadow: 0 0 0 3px var(--outer-glow);
+            transition: transform 0.14s ease, opacity 0.15s ease;
+        }
+
+        .white-pill-btn:active,
+        .tap-anim:active {
+            transform: scale(0.97);
+        }
+
+        .tap-anim {
+            transition: transform 0.15s ease, background-color 0.18s ease, border-color 0.18s ease;
+        }
+
+        .drawer-panel {
+            background-color: var(--bg-surface);
+            transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+        }
+
+        .drawer-closed {
+            transform: translateX(100%);
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .drawer-open {
+            transform: translateX(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        @keyframes fadeSlideUp {
+            from {
+                opacity: 0;
+                transform: translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .anim-item {
+            animation: fadeSlideUp 0.22s ease both;
+        }
+
+        .wallpaper-dots {
+            background-image: radial-gradient(var(--border-line) 1px, transparent 1px);
+            background-size: 16px 16px;
+        }
+
+        .wallpaper-grid {
+            background-image:
+                linear-gradient(to right, var(--border-line) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--border-line) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+
+        .wallpaper-warm-glow {
+            background-image: radial-gradient(circle at top right, rgba(255, 255, 255, 0.09), transparent 55%);
+        }
     </style>
 </head>
-<body>
-    <!-- Main Responsive Web Shell -->
-    <div class="app-shell">
-        <div class="w-full max-w-5xl mx-auto flex-1 flex flex-col md:flex-row md:my-4 md:rounded-3xl md:overflow-hidden md:border md:border-white/10 shadow-2xl" style="background: var(--bg);">
-            
-            <!-- Left Sidebar / Mobile Primary View -->
-            <div class="w-full md:w-96 flex flex-col border-b md:border-b-0 md:border-r" style="border-color: var(--border); background: var(--surface);">
-                <!-- Top Header -->
-                <header class="px-4 pt-4 pb-3 flex items-center justify-between">
+<body class="min-h-screen flex items-center justify-center p-0 sm:p-4">
+    <!-- Main App Container -->
+    <div id="app-frame" class="app-shell relative w-full max-w-md h-screen sm:h-[820px] sm:rounded-[32px] flex flex-col overflow-hidden">
+
+        <!-- Sign In / Create Account Gate -->
+        <section id="auth-gate" class="absolute inset-0 z-50 flex flex-col justify-between p-6 overflow-y-auto" style="background-color: var(--bg-surface);">
+            <div>
+                <div class="flex items-center justify-between mb-8">
                     <div class="flex items-center gap-2.5">
-                        <div class="w-9 h-9 rounded-2xl bg-indigo-600 flex items-center justify-center text-white font-bold shadow-md">
+                        <div class="w-10 h-10 rounded-2xl bg-white text-black flex items-center justify-center font-bold border-2 border-black/15">
                             O
                         </div>
                         <div>
-                            <h1 id="header-title" class="text-xl font-bold tracking-tight leading-none">Chats</h1>
-                            <p id="header-subtitle" class="text-xs mt-0.5" style="color: var(--muted);">@guest</p>
+                            <h1 class="text-lg font-bold leading-tight">Owlin</h1>
+                            <p class="text-xs" style="color: var(--text-secondary);">Sign in to continue</p>
                         </div>
                     </div>
-                    <div class="flex items-center gap-1.5">
-                        <button id="btn-theme" title="Toggle theme" class="p-2.5 rounded-xl card-surface-2 hover:opacity-80 transition">
-                            <svg id="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="4"></circle>
-                                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-                            </svg>
-                        </button>
-                        <button id="btn-open-settings" title="Settings & Account" class="p-2.5 rounded-xl card-surface-2 hover:opacity-80 transition">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <circle cx="12" cy="12" r="3"></circle>
-                                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
-                            </svg>
-                        </button>
-                    </div>
-                </header>
-
-                <!-- Find Friends Banner Button -->
-                <div class="px-4 pb-2.5">
-                    <button id="btn-open-friends" class="w-full px-3.5 py-2.5 rounded-2xl card-surface-2 flex items-center justify-between hover:border-indigo-500/50 transition">
-                        <span class="flex items-center gap-2.5 text-sm font-medium">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                                <circle cx="8.5" cy="7" r="4"></circle>
-                                <line x1="20" y1="8" x2="20" y2="14"></line>
-                                <line x1="23" y1="11" x2="17" y2="11"></line>
-                            </svg>
-                            Find Friends
-                        </span>
-                        <span id="friend-badge" class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-600/20 text-indigo-400">0</span>
+                    <button id="auth-theme-btn" type="button" class="p-2.5 rounded-2xl surface-card tap-anim" aria-label="Toggle theme">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="4"></circle>
+                            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+                        </svg>
                     </button>
                 </div>
 
-                <!-- Search Bar -->
-                <div class="px-4 pb-3">
-                    <div class="relative flex items-center">
-                        <svg class="absolute left-3.5 pointer-events-none opacity-50" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="11" cy="11" r="8"></circle>
-                            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                        </svg>
-                        <input id="search-input" type="text" placeholder="Search chats, people, communities..." class="w-full pl-10 pr-4 py-2.5 rounded-2xl text-sm card-surface-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                    </div>
+                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl mb-6 surface-card">
+                    <button id="mode-signin-btn" type="button" class="py-2 rounded-xl text-xs font-bold white-pill-btn tap-anim">
+                        Sign In
+                    </button>
+                    <button id="mode-signup-btn" type="button" class="py-2 rounded-xl text-xs font-semibold tap-anim" style="color: var(--text-secondary);">
+                        Create Account
+                    </button>
                 </div>
 
-                <!-- Dynamic List Stage -->
-                <main id="stage" class="flex-1 px-4 pb-24 md:pb-4 overflow-y-auto space-y-2 no-scrollbar"></main>
+                <form id="auth-form" class="space-y-4">
+                    <div id="signup-name-wrap" class="hidden space-y-1.5">
+                        <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Display Name</label>
+                        <input id="auth-display-name" type="text" placeholder="Your display name" class="w-full px-4 py-3 rounded-2xl text-sm thick-input" />
+                    </div>
 
-                <!-- Bottom Navigation Bar -->
-                <nav class="fixed md:static bottom-0 inset-x-0 z-30 border-t px-2 py-2 flex items-center justify-around" style="background: var(--surface); border-color: var(--border);">
-                    <button data-nav="chats" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium text-indigo-400">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                        </svg>
-                        <span>Chats</span>
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Username</label>
+                        <input id="auth-username" type="text" required placeholder="@mystic_dev" class="w-full px-4 py-3 rounded-2xl text-sm thick-input" />
+                    </div>
+
+                    <div class="space-y-1.5">
+                        <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Password</label>
+                        <input id="auth-password" type="password" required minlength="4" placeholder="Enter password (4+ chars)" class="w-full px-4 py-3 rounded-2xl text-sm thick-input" />
+                    </div>
+
+                    <p id="auth-error" class="text-xs font-medium text-red-400 hidden"></p>
+
+                    <button id="auth-submit-btn" type="submit" class="w-full py-3.5 rounded-2xl text-sm font-bold white-pill-btn tap-anim mt-2">
+                        Sign In
                     </button>
-                    <button data-nav="communities" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium opacity-60 hover:opacity-100">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-                        </svg>
-                        <span>Communities</span>
-                    </button>
-                    <button data-nav="followers" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium opacity-60 hover:opacity-100">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
-                            <circle cx="9" cy="7" r="4"></circle>
-                            <polyline points="16 11 18 13 22 9"></polyline>
-                        </svg>
-                        <span>Friends</span>
-                    </button>
-                    <button data-nav="calls" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-medium opacity-60 hover:opacity-100">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                        </svg>
-                        <span>Calls</span>
-                    </button>
-                </nav>
+                </form>
             </div>
 
-            <!-- Desktop Right Conversation Pane -->
-            <section id="desktop-chat-pane" class="hidden md:flex flex-1 flex-col justify-between" style="background: var(--bg);">
-                <div id="desktop-empty-pane" class="flex-1 flex flex-col items-center justify-center p-8 text-center">
-                    <div class="w-16 h-16 rounded-3xl bg-indigo-600/15 text-indigo-400 flex items-center justify-center mb-4">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-                        </svg>
-                    </div>
-                    <h2 class="text-lg font-bold">Welcome to Owlin Web</h2>
-                    <p class="text-sm max-w-sm mt-1" style="color: var(--muted);">Select a chat from the sidebar or add a friend by @username to start messaging in real time.</p>
-                </div>
+            <p class="text-[11px] text-center pt-6" style="color: var(--text-secondary);">
+                Enter your username & password to open your chats, profile, and servers.
+            </p>
+        </section>
 
-                <div id="desktop-active-pane" class="hidden flex-1 flex flex-col h-full">
-                    <div class="px-6 py-4 border-b flex items-center justify-between" style="border-color: var(--border); background: var(--surface);">
-                        <div class="flex items-center gap-3">
-                            <div id="desktop-chat-avatar" class="w-10 h-10 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center">M</div>
-                            <div>
-                                <h3 id="desktop-chat-name" class="font-bold text-sm">Chat</h3>
-                                <p id="desktop-chat-handle" class="text-xs" style="color: var(--muted);">@user</p>
-                            </div>
-                        </div>
-                        <button id="btn-desktop-call" class="p-2.5 rounded-xl card-surface-2 hover:opacity-80 transition" title="Start Voice Call">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
-                            </svg>
-                        </button>
-                    </div>
-                    <div id="desktop-messages" class="flex-1 p-6 overflow-y-auto space-y-3"></div>
-                    <form id="desktop-msg-form" class="p-4 border-t flex items-center gap-2" style="border-color: var(--border); background: var(--surface);">
-                        <input id="desktop-msg-input" type="text" placeholder="Write a message..." class="flex-1 px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                        <button type="submit" class="px-5 py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-semibold transition">Send</button>
-                    </form>
-                </div>
-            </section>
-        </div>
-    </div>
-
-    <!-- Mobile Conversation Drawer -->
-    <div id="mobile-chat-drawer" class="screen-drawer md:hidden">
-        <div class="px-4 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border); background: var(--surface);">
-            <div class="flex items-center gap-3">
-                <button id="btn-close-mobile-chat" class="p-2 rounded-xl card-surface-2">
+        <!-- Authenticated App Header -->
+        <header id="main-header" class="w-full shrink-0 px-5 pt-5 pb-3 flex items-center justify-between border-b" style="border-color: var(--border-line);">
+            <h1 id="main-title" class="text-2xl font-bold tracking-tight">Chat</h1>
+            <div class="flex items-center gap-2 shrink-0">
+                <button id="btn-theme" type="button" class="p-2.5 rounded-2xl surface-card tap-anim" aria-label="Toggle theme">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="15 18 9 12 15 6"></polyline>
+                        <circle cx="12" cy="12" r="4"></circle>
+                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
                     </svg>
                 </button>
-                <div>
-                    <h3 id="mobile-chat-name" class="font-bold text-sm">Chat</h3>
-                    <p id="mobile-chat-handle" class="text-xs" style="color: var(--muted);">@user</p>
-                </div>
+                <button id="btn-settings" type="button" class="p-2.5 rounded-2xl surface-card tap-anim" aria-label="Settings">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <circle cx="12" cy="12" r="3"></circle>
+                        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l-.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+                    </svg>
+                </button>
             </div>
-            <button id="btn-mobile-call" class="p-2.5 rounded-xl card-surface-2">
+        </header>
+
+        <!-- Top Utility Bar: Search & Find Friends Icon Button -->
+        <div id="top-utilities" class="w-full shrink-0 px-5 pt-3 pb-2 flex items-center gap-2.5">
+            <div class="relative flex items-center flex-1 min-w-0">
+                <svg class="w-4 h-4 absolute left-3.5 pointer-events-none" style="color: var(--text-secondary);" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="11" cy="11" r="8"></circle>
+                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+                <input id="search-input" type="text" placeholder="Search" class="w-full min-w-0 pl-10 pr-4 py-2.5 rounded-2xl text-sm thick-input" />
+            </div>
+
+            <button id="btn-find-friends" type="button" class="w-11 h-11 rounded-2xl surface-card flex items-center justify-center shrink-0 tap-anim" aria-label="Find Friends" title="Find Friends">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <line x1="19" y1="8" x2="19" y2="14"></line>
+                    <line x1="22" y1="11" x2="16" y2="11"></line>
                 </svg>
             </button>
         </div>
-        <div id="mobile-messages" class="flex-1 p-4 overflow-y-auto space-y-3"></div>
-        <form id="mobile-msg-form" class="p-3 border-t flex items-center gap-2" style="border-color: var(--border); background: var(--surface);">
-            <input id="mobile-msg-input" type="text" placeholder="Write a message..." class="flex-1 px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-            <button type="submit" class="px-4 py-3 rounded-2xl bg-indigo-600 text-white text-sm font-semibold">Send</button>
-        </form>
-    </div>
 
-    <!-- Find Friends Drawer -->
-    <div id="friends-screen" class="screen-drawer">
-        <div class="max-w-xl w-full mx-auto flex-1 flex flex-col p-4">
-            <div class="flex items-center gap-3 pb-4">
-                <button id="btn-close-friends" class="p-2.5 rounded-xl card-surface-2">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                </button>
-                <h2 class="text-lg font-bold">Find Friends</h2>
-            </div>
+        <!-- Main Scrollable Stage -->
+        <main id="stage" class="w-full flex-1 min-h-0 px-5 pb-4 overflow-y-auto space-y-2.5 no-scrollbar">
+            <div id="stage-content" class="w-full space-y-2.5"></div>
+        </main>
 
-            <form id="add-friend-form" class="flex items-center gap-2 mb-6">
-                <div class="relative flex-1">
-                    <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-bold opacity-50">@</span>
-                    <input id="friend-username-input" type="text" placeholder="Type username to add (e.g. mercy)" class="w-full pl-8 pr-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none focus:ring-2 focus:ring-indigo-500" />
-                </div>
-                <button type="submit" class="px-5 py-3 rounded-2xl bg-white text-black font-semibold text-sm hover:opacity-90 transition">Send</button>
-            </form>
+        <!-- Bottom Tab Bar -->
+        <nav id="bottom-nav" class="w-full shrink-0 px-3 py-2.5 border-t grid grid-cols-4 gap-1.5" style="background-color: var(--bg-surface); border-color: var(--border-line);">
+            <button data-tab="chats" type="button" class="nav-tab min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl tap-anim white-pill-btn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                </svg>
+                <span class="text-[11px] font-bold mt-1 truncate w-full text-center">Chats</span>
+            </button>
+            <button data-tab="communities" type="button" class="nav-tab min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl tap-anim" style="color: var(--text-secondary);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M2 12h20"></path>
+                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path>
+                </svg>
+                <span class="text-[11px] font-semibold mt-1 truncate w-full text-center">Communities</span>
+            </button>
+            <button data-tab="followers" type="button" class="nav-tab min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl tap-anim" style="color: var(--text-secondary);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+                <span class="text-[11px] font-semibold mt-1 truncate w-full text-center">Followers</span>
+            </button>
+            <button data-tab="calls" type="button" class="nav-tab min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl tap-anim" style="color: var(--text-secondary);">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"></path>
+                </svg>
+                <span class="text-[11px] font-semibold mt-1 truncate w-full text-center">Calls</span>
+            </button>
+        </nav>
 
-            <div class="space-y-6">
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--muted);">Pending Requests</h3>
-                    <div id="pending-requests-list" class="space-y-2"></div>
-                </div>
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--muted);">Requests You Sent</h3>
-                    <div id="sent-requests-list" class="space-y-2"></div>
-                </div>
-                <div>
-                    <h3 class="text-xs font-bold uppercase tracking-wider mb-2" style="color: var(--muted);">Your Friends</h3>
-                    <div id="friends-list" class="space-y-2"></div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- Settings & Auth Drawer -->
-    <div id="settings-screen" class="screen-drawer">
-        <div class="max-w-xl w-full mx-auto flex-1 flex flex-col p-4 space-y-6">
-            <div class="flex items-center gap-3">
-                <button id="btn-close-settings" class="p-2.5 rounded-xl card-surface-2">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <polyline points="15 18 9 12 15 6"></polyline>
-                    </svg>
-                </button>
-                <h2 class="text-lg font-bold">Account & Settings</h2>
-            </div>
-
-            <!-- Profile Card -->
-            <div class="p-4 rounded-3xl card-surface flex items-center justify-between">
+        <!-- Settings Drawer -->
+        <aside id="settings-screen" class="drawer-panel drawer-closed absolute inset-0 z-30 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center justify-between border-b" style="border-color: var(--border-line);">
                 <div class="flex items-center gap-3">
-                    <div id="settings-avatar" class="w-12 h-12 rounded-2xl bg-indigo-600 text-white font-bold text-lg flex items-center justify-center">G</div>
+                    <button id="btn-back-settings" type="button" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+                    <h2 class="text-xl font-bold">Settings</h2>
+                </div>
+                <button id="btn-switch-account" type="button" class="px-3.5 py-2 rounded-2xl text-xs font-bold surface-card tap-anim">
+                    Switch Account
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-3 no-scrollbar">
+                <div class="surface-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div id="settings-avatar" class="w-12 h-12 rounded-2xl bg-white text-black font-bold flex items-center justify-center shrink-0 overflow-hidden border-2 border-black/15">
+                            M
+                        </div>
+                        <div class="min-w-0">
+                            <p id="settings-display-name" class="font-bold text-sm truncate">Mystic</p>
+                            <p id="settings-bio-line" class="text-xs truncate" style="color: var(--text-secondary);">Tap to edit profile</p>
+                        </div>
+                    </div>
+                    <button id="btn-share-thought" type="button" class="px-3 py-2 rounded-xl text-xs font-bold surface-card shrink-0 tap-anim">
+                        Share a thought
+                    </button>
+                </div>
+
+                <div class="space-y-1 pt-1">
+                    <button id="open-sub-account" type="button" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between">
+                        <span class="flex items-center gap-3.5 text-sm font-semibold">
+                            <span class="w-9 h-9 rounded-xl surface-card flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                    <circle cx="12" cy="7" r="4"></circle>
+                                </svg>
+                            </span>
+                            <span>Account</span>
+                        </span>
+                        <span style="color: var(--text-secondary);">›</span>
+                    </button>
+
+                    <button id="open-sub-chat" type="button" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between">
+                        <span class="flex items-center gap-3.5 text-sm font-semibold">
+                            <span class="w-9 h-9 rounded-xl surface-card flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+                                </svg>
+                            </span>
+                            <span>Chat</span>
+                        </span>
+                        <span style="color: var(--text-secondary);">›</span>
+                    </button>
+
+                    <button id="open-sub-security" type="button" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between">
+                        <span class="flex items-center gap-3.5 text-sm font-semibold">
+                            <span class="w-9 h-9 rounded-xl surface-card flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                                </svg>
+                            </span>
+                            <span>Security</span>
+                        </span>
+                        <span style="color: var(--text-secondary);">›</span>
+                    </button>
+
+                    <button id="open-sub-privacy" type="button" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between">
+                        <span class="flex items-center gap-3.5 text-sm font-semibold">
+                            <span class="w-9 h-9 rounded-xl surface-card flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+                                    <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+                                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                                </svg>
+                            </span>
+                            <span>Privacy</span>
+                        </span>
+                        <span style="color: var(--text-secondary);">›</span>
+                    </button>
+
+                    <button id="open-sub-server" type="button" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between">
+                        <span class="flex items-center gap-3.5 text-sm font-semibold">
+                            <span class="w-9 h-9 rounded-xl surface-card flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <circle cx="12" cy="12" r="10"></circle>
+                                    <path d="M2 12h20"></path>
+                                </svg>
+                            </span>
+                            <span>Create Server</span>
+                        </span>
+                        <span style="color: var(--text-secondary);">›</span>
+                    </button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sub-screen: Account -->
+        <aside id="sub-account" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b" style="border-color: var(--border-line);">
+                <button type="button" data-close-sub="sub-account" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h3 class="text-xl font-bold">Account</h3>
+            </div>
+            <form id="account-form" class="flex-1 overflow-y-auto px-5 py-4 space-y-4 no-scrollbar">
+                <div id="acc-avatar-picker" class="surface-card rounded-2xl p-4 flex items-center gap-3.5 cursor-pointer tap-anim">
+                    <div id="acc-avatar-circle" class="w-14 h-14 rounded-2xl bg-white text-black font-bold text-lg flex items-center justify-center shrink-0 overflow-hidden border-2 border-black/15">
+                        M
+                    </div>
                     <div>
-                        <h3 id="settings-display-name" class="font-bold">Guest User</h3>
-                        <p id="settings-handle" class="text-xs" style="color: var(--muted);">@guest</p>
+                        <p id="acc-card-name" class="font-bold text-sm">Mystic</p>
+                        <p class="text-xs" style="color: var(--text-secondary);">@<span id="acc-card-handle">mystic_dev</span> • Tap avatar to upload</p>
+                    </div>
+                    <input id="acc-avatar-file" type="file" accept="image/*" class="hidden" />
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Display Name (3–20 chars)</label>
+                    <input id="acc-display-input" type="text" minlength="3" maxlength="20" required class="w-full px-4 py-3 rounded-2xl text-sm thick-input" />
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Bio</label>
+                    <textarea id="acc-bio-input" rows="3" maxlength="140" class="w-full px-4 py-3 rounded-2xl text-sm thick-input"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl text-sm font-bold white-pill-btn tap-anim">
+                    Save Account
+                </button>
+            </form>
+        </aside>
+
+        <!-- Sub-screen: Chat Appearance -->
+        <aside id="sub-chat" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b" style="border-color: var(--border-line);">
+                <button type="button" data-close-sub="sub-chat" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h3 class="text-xl font-bold">Chat</h3>
+            </div>
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-5 no-scrollbar">
+                <div class="space-y-2">
+                    <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Message Colors</p>
+                    <div id="color-options" class="grid grid-cols-2 gap-2.5">
+                        <button type="button" data-color="monochrome" class="color-opt px-4 py-3 rounded-2xl text-xs font-bold text-left white-pill-btn tap-anim">Monochrome</button>
+                        <button type="button" data-color="warm-sand" class="color-opt px-4 py-3 rounded-2xl text-xs font-semibold text-left surface-card tap-anim">Warm Sand</button>
+                        <button type="button" data-color="slate" class="color-opt px-4 py-3 rounded-2xl text-xs font-semibold text-left surface-card tap-anim">Slate</button>
+                        <button type="button" data-color="soft-paper" class="color-opt px-4 py-3 rounded-2xl text-xs font-semibold text-left surface-card tap-anim">Soft Paper</button>
                     </div>
                 </div>
-                <button id="btn-signout" class="hidden px-3.5 py-2 rounded-xl bg-red-500/15 text-red-400 text-xs font-semibold">Sign Out</button>
-            </div>
 
-            <!-- Sign In / Sign Up Tabs -->
-            <div id="auth-box" class="p-5 rounded-3xl card-surface space-y-4">
-                <div class="grid grid-cols-2 gap-2 p-1 rounded-2xl card-surface-2">
-                    <button id="tab-signin" type="button" class="py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white">Sign In</button>
-                    <button id="tab-signup" type="button" class="py-2 rounded-xl text-xs font-bold opacity-70">Create Account</button>
+                <div class="space-y-2">
+                    <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Chat Box Wallpaper</p>
+                    <div id="wallpaper-options" class="grid grid-cols-2 gap-2.5">
+                        <button type="button" data-wallpaper="clean" class="wall-opt px-4 py-3 rounded-2xl text-xs font-bold text-left white-pill-btn tap-anim">Clean</button>
+                        <button type="button" data-wallpaper="dots" class="wall-opt px-4 py-3 rounded-2xl text-xs font-semibold text-left surface-card tap-anim">Dots</button>
+                        <button type="button" data-wallpaper="grid" class="wall-opt px-4 py-3 rounded-2xl text-xs font-semibold text-left surface-card tap-anim">Grid</button>
+                        <button type="button" data-wallpaper="warm-glow" class="wall-opt px-4 py-3 rounded-2xl text-xs font-semibold text-left surface-card tap-anim">Warm Glow</button>
+                    </div>
                 </div>
 
-                <form id="signin-form" class="space-y-3">
-                    <input id="signin-username" type="text" placeholder="Username (e.g. owlin)" required class="w-full px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none" />
-                    <input id="signin-password" type="password" placeholder="Password" required class="w-full px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none" />
-                    <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">Sign In</button>
-                </form>
-
-                <form id="signup-form" class="hidden space-y-3">
-                    <input id="signup-displayname" type="text" placeholder="Display Name (e.g. Alex)" required class="w-full px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none" />
-                    <input id="signup-username" type="text" placeholder="Choose @username" required class="w-full px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none" />
-                    <input id="signup-password" type="password" placeholder="Create Password" required class="w-full px-4 py-3 rounded-2xl text-sm card-surface-2 focus:outline-none" />
-                    <button type="submit" class="w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm transition">Create Account</button>
-                </form>
+                <div class="space-y-2">
+                    <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Fonts (8 Options)</p>
+                    <div id="font-options" class="grid grid-cols-2 gap-2.5">
+                        <button type="button" data-font="Inter, sans-serif" class="font-opt px-4 py-3 rounded-2xl text-xs font-bold white-pill-btn tap-anim" style="font-family: 'Inter', sans-serif;">Inter</button>
+                        <button type="button" data-font="Outfit, sans-serif" class="font-opt px-4 py-3 rounded-2xl text-xs font-semibold surface-card tap-anim" style="font-family: 'Outfit', sans-serif;">Outfit</button>
+                        <button type="button" data-font="'Space Grotesk', sans-serif" class="font-opt px-4 py-3 rounded-2xl text-xs font-semibold surface-card tap-anim" style="font-family: 'Space Grotesk', sans-serif;">Space Grotesk</button>
+                        <button type="button" data-font="Quicksand, sans-serif" class="font-opt px-4 py-3 rounded-2xl text-xs font-semibold surface-card tap-anim" style="font-family: 'Quicksand', sans-serif;">Quicksand</button>
+                        <button type="button" data-font="Merriweather, serif" class="font-opt px-4 py-3 rounded-2xl text-xs font-semibold surface-card tap-anim" style="font-family: 'Merriweather', serif;">Merriweather</button>
+                        <button type="button" data-font="Lora, serif" class="font-opt px-4 py-3 rounded-2xl text-xs font-semibold surface-card tap-anim" style="font-family: 'Lora', serif;">Lora</button>
+                        <button type="button" data-font="'JetBrains Mono', monospace" class="font-opt px-4 py-3 rounded-2xl text-xs font-semibold surface-card tap-anim" style="font-family: 'JetBrains Mono', monospace;">JetBrains Mono</button>
+                        <button type="button" data-font="Caveat, cursive" class="font-opt px-4 py-3 rounded-2xl text-sm font-semibold surface-card tap-anim" style="font-family: 'Caveat', cursive;">Caveat</button>
+                    </div>
+                </div>
             </div>
+        </aside>
 
-            <!-- Create Community -->
-            <div class="p-5 rounded-3xl card-surface space-y-3">
-                <h3 class="font-bold text-sm">Create a Community</h3>
-                <form id="create-community-form" class="flex gap-2">
-                    <input id="community-name-input" type="text" placeholder="Community name..." required class="flex-1 px-4 py-2.5 rounded-2xl text-sm card-surface-2 focus:outline-none" />
-                    <button type="submit" class="px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-sm font-semibold">Create</button>
+        <!-- Sub-screen: Security -->
+        <aside id="sub-security" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b" style="border-color: var(--border-line);">
+                <button type="button" data-close-sub="sub-security" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h3 class="text-xl font-bold">Security</h3>
+            </div>
+            <div class="flex-1 overflow-y-auto px-5 py-4 space-y-4 no-scrollbar">
+                <form id="password-form" class="surface-card rounded-2xl p-4 space-y-3">
+                    <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Change Password</p>
+                    <input id="new-password-input" type="password" minlength="4" required placeholder="New password (4+ chars)" class="w-full px-4 py-3 rounded-2xl text-sm thick-input" />
+                    <button type="submit" class="w-full py-3 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Update Password</button>
                 </form>
+
+                <div class="surface-card rounded-2xl p-4 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Logged-In Devices</p>
+                        <span id="device-count" class="text-xs font-bold">1</span>
+                    </div>
+                    <div class="p-3 rounded-xl flex items-center justify-between" style="background-color: var(--bg-input);">
+                        <div>
+                            <p class="text-xs font-bold">Web Browser</p>
+                            <p class="text-[11px]" style="color: var(--text-secondary);">Active now • Current session</p>
+                        </div>
+                        <button id="btn-logout-device" type="button" class="px-3 py-1.5 rounded-xl text-xs font-semibold surface-card tap-anim">Remove</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-2">
+                    <button id="btn-add-account" type="button" class="py-3.5 rounded-2xl text-xs font-bold surface-card tap-anim">Add Account</button>
+                    <button id="btn-logout" type="button" class="py-3.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Log Out</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sub-screen: Privacy -->
+        <aside id="sub-privacy" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b" style="border-color: var(--border-line);">
+                <button type="button" data-close-sub="sub-privacy" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h3 class="text-xl font-bold">Privacy</h3>
+            </div>
+            <div class="px-5 py-4">
+                <div class="surface-card rounded-2xl p-4 flex items-center justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-bold">Private Profile</p>
+                        <p class="text-xs mt-0.5" style="color: var(--text-secondary);">Limit bio visibility on @<span id="privacy-handle">mystic_dev</span></p>
+                    </div>
+                    <button id="toggle-private-profile" type="button" class="px-4 py-2 rounded-2xl text-xs font-bold surface-card tap-anim">Off</button>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Sub-screen: Create Server -->
+        <aside id="sub-server" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center justify-between border-b" style="border-color: var(--border-line);">
+                <div class="flex items-center gap-3">
+                    <button type="button" data-close-sub="sub-server" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+                    <h3 class="text-xl font-bold">Create Server</h3>
+                </div>
+                <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold surface-card">Communities</span>
+            </div>
+            <form id="create-server-form" class="flex-1 overflow-y-auto px-5 py-4 space-y-4 no-scrollbar">
+                <div class="surface-card rounded-2xl p-4 flex items-center gap-3.5">
+                    <div id="server-preview-icon" class="w-14 h-14 rounded-2xl bg-white text-black flex items-center justify-center shrink-0 overflow-hidden border-2 border-black/15">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <path d="M2 12h20"></path>
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <p id="server-preview-name" class="font-bold text-sm truncate">New Server</p>
+                        <p id="server-preview-desc" class="text-xs truncate" style="color: var(--text-secondary);">Server description preview</p>
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Server Icon</label>
+                    <div class="flex items-center gap-2">
+                        <button type="button" data-preset-icon="globe" class="server-icon-btn w-11 h-11 rounded-2xl surface-card flex items-center justify-center tap-anim">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><path d="M2 12h20"></path></svg>
+                        </button>
+                        <button type="button" data-preset-icon="spark" class="server-icon-btn w-11 h-11 rounded-2xl surface-card flex items-center justify-center tap-anim">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20M4.93 4.93l14.14 14.14M19.07 4.93L4.93 19.07"></path></svg>
+                        </button>
+                        <button type="button" data-preset-icon="shield" class="server-icon-btn w-11 h-11 rounded-2xl surface-card flex items-center justify-center tap-anim">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                        </button>
+                        <button id="btn-upload-server-icon" type="button" class="px-4 h-11 rounded-2xl surface-card flex items-center gap-2 text-xs font-bold tap-anim">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+                            <span>Upload</span>
+                        </button>
+                        <input id="server-icon-file" type="file" accept="image/*" class="hidden" />
+                    </div>
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Server Name</label>
+                    <input id="server-name-input" type="text" required placeholder="Enter server name" class="w-full px-4 py-3 rounded-2xl text-sm thick-input" />
+                </div>
+
+                <div class="space-y-1.5">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Description</label>
+                    <textarea id="server-desc-input" rows="3" placeholder="What is this server about?" class="w-full px-4 py-3 rounded-2xl text-sm thick-input"></textarea>
+                </div>
+
+                <button type="submit" class="w-full py-3.5 rounded-2xl text-sm font-bold white-pill-btn tap-anim">Create Server</button>
+            </form>
+        </aside>
+
+        <!-- Find Friends Modal -->
+        <div id="friends-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm rounded-3xl p-5 space-y-4 app-shell">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold">Find Friends</h3>
+                    <button id="close-friends-modal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold surface-card tap-anim">Close</button>
+                </div>
+                <form id="add-friend-form" class="flex gap-2">
+                    <input id="friend-handle-input" type="text" required placeholder="@username" class="flex-1 px-3.5 py-2.5 rounded-2xl text-sm thick-input" />
+                    <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Add</button>
+                </form>
+                <div id="friends-list-container" class="space-y-2 max-h-60 overflow-y-auto no-scrollbar"></div>
             </div>
         </div>
+
+        <!-- Active Chat / Server Drawer -->
+        <section id="chat-room-drawer" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-4 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border-line);">
+                <div class="flex items-center gap-3 min-w-0">
+                    <button id="btn-close-room" type="button" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                            <polyline points="15 18 9 12 15 6"></polyline>
+                        </svg>
+                    </button>
+                    <div class="min-w-0">
+                        <h3 id="room-title" class="font-bold text-sm truncate">Chat</h3>
+                        <p id="room-subtitle" class="text-[11px] truncate" style="color: var(--text-secondary);"></p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="room-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 no-scrollbar"></div>
+
+            <form id="room-message-form" class="p-3 border-t flex items-center gap-2" style="border-color: var(--border-line);">
+                <input id="room-message-input" type="text" required placeholder="Type a message..." class="flex-1 px-4 py-2.5 rounded-2xl text-sm thick-input" />
+                <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Send</button>
+            </form>
+        </section>
+
+        <!-- Toast Notification -->
+        <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl text-xs font-bold white-pill-btn opacity-0 transition-opacity duration-200"></div>
     </div>
 
-    <!-- Non-blocking Toast Banner -->
-    <div id="toast" class="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-50 px-4 py-2.5 rounded-2xl bg-indigo-600 text-white text-xs font-semibold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200"></div>
-
     <script>
-        const $ = (id) => document.getElementById(id);
+        const STORAGE_KEY = 'owlin_chat_app_state_v1';
 
-        // App State
-        const STORAGE_KEY = 'owlin_web_state_v1';
-        const defaultState = {
-            currentUser: null,
-            accounts: {
-                mercy: { username: 'mercy', displayName: 'Mystic_dev', password: '123', friends: [], pendingRequests: [], sentRequests: [] },
-                owlin: { username: 'owlin', displayName: 'Owlin Official', password: '123', friends: [], pendingRequests: [], sentRequests: [] }
-            },
-            chats: {
-                owlin: [
-                    { sender: 'owlin', text: 'Welcome to Owlin Web! Add @mercy in Find Friends or sign in to save your profile.', time: 'Just now' }
-                ]
-            },
-            communities: [
-                { id: 'general', name: 'Owlin Lounge', members: 142, lastMsg: 'Welcome everyone to the web app!' },
-                { id: 'builders', name: 'Web & Game Builders', members: 64, lastMsg: 'Share what you are building today.' }
-            ],
-            calls: [],
+        const defaultState = () => ({
+            isSignedIn: false,
+            activeUser: null,
             activeTab: 'chats',
-            activeChatUser: null,
-            theme: 'dark'
-        };
-
-        let app = loadState();
+            activeRoomId: null,
+            authMode: 'signin',
+            bio: 'Tap to edit profile',
+            avatarUrl: null,
+            darkMode: true,
+            settings: {
+                privateProfile: false,
+                messageColor: 'monochrome',
+                wallpaper: 'clean',
+                font: 'Inter, sans-serif'
+            },
+            serverDraftIcon: 'globe',
+            accounts: {
+                mystic_dev: {
+                    username: 'mystic_dev',
+                    displayName: 'Mystic',
+                    password: 'password',
+                    bio: 'Tap to edit profile',
+                    friends: []
+                }
+            },
+            servers: [],
+            chats: {},
+            calls: []
+        });
 
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
-                if (!raw) return structuredClone(defaultState);
+                if (!raw) return defaultState();
                 const parsed = JSON.parse(raw);
-                return { ...structuredClone(defaultState), ...parsed };
-            } catch {
-                return structuredClone(defaultState);
+                const base = defaultState();
+                return {
+                    ...base,
+                    ...parsed,
+                    settings: { ...base.settings, ...(parsed.settings || {}) },
+                    accounts: { ...base.accounts, ...(parsed.accounts || {}) },
+                    servers: Array.isArray(parsed.servers) ? parsed.servers : [],
+                    chats: parsed.chats || {},
+                    calls: Array.isArray(parsed.calls) ? parsed.calls : []
+                };
+            } catch (err) {
+                return defaultState();
             }
         }
 
-        function saveState() {
+        let app = loadState();
+
+        function persistState() {
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
-            } catch (e) {
-                console.warn('Storage error', e);
+            } catch (err) {
+                // Ignore storage quota errors
             }
         }
+
+        const $ = (id) => document.getElementById(id);
 
         function showToast(msg) {
             const el = $('toast');
+            if (!el) return;
             el.textContent = msg;
             el.classList.remove('opacity-0');
-            clearTimeout(el._timer);
-            el._timer = setTimeout(() => el.classList.add('opacity-0'), 2400);
+            el.classList.add('opacity-100');
+            clearTimeout(window.__toastTimer);
+            window.__toastTimer = setTimeout(() => {
+                el.classList.remove('opacity-100');
+                el.classList.add('opacity-0');
+            }, 1900);
         }
 
-        function setDrawerOpen(el, isOpen) {
+        function normalizeHandle(raw) {
+            return String(raw || '').trim().toLowerCase().replace(/^@+/, '').replace(/[^a-z0-9_]/g, '');
+        }
+
+        function getMe() {
+            if (!app.activeUser) return null;
+            return app.accounts[app.activeUser] || null;
+        }
+
+        function applyTheme() {
+            document.documentElement.classList.toggle('dark', Boolean(app.darkMode));
+            persistState();
+        }
+
+        function applyChatAppearance() {
+            document.documentElement.style.setProperty('--app-font', app.settings.font || 'Inter, sans-serif');
+            document.body.style.fontFamily = app.settings.font || 'Inter, sans-serif';
+
+            const colorMap = {
+                'monochrome': { sentBg: '#ffffff', sentText: '#0a0a0a' },
+                'warm-sand': { sentBg: '#f6efe6', sentText: '#14110e' },
+                'slate': { sentBg: '#f1f5f9', sentText: '#0f172a' },
+                'soft-paper': { sentBg: '#fafafa', sentText: '#111111' }
+            };
+            const palette = colorMap[app.settings.messageColor] || colorMap['monochrome'];
+            document.documentElement.style.setProperty('--sent-bg', palette.sentBg);
+            document.documentElement.style.setProperty('--sent-text', palette.sentText);
+
+            const feed = $('room-messages');
+            if (feed) {
+                feed.classList.remove('wallpaper-dots', 'wallpaper-grid', 'wallpaper-warm-glow');
+                if (app.settings.wallpaper === 'dots') feed.classList.add('wallpaper-dots');
+                if (app.settings.wallpaper === 'grid') feed.classList.add('wallpaper-grid');
+                if (app.settings.wallpaper === 'warm-glow') feed.classList.add('wallpaper-warm-glow');
+            }
+
+            document.querySelectorAll('.color-opt').forEach((btn) => {
+                const active = btn.dataset.color === app.settings.messageColor;
+                btn.className = `color-opt px-4 py-3 rounded-2xl text-xs text-left tap-anim ${active ? 'font-bold white-pill-btn' : 'font-semibold surface-card'}`;
+            });
+
+            document.querySelectorAll('.wall-opt').forEach((btn) => {
+                const active = btn.dataset.wallpaper === app.settings.wallpaper;
+                btn.className = `wall-opt px-4 py-3 rounded-2xl text-xs text-left tap-anim ${active ? 'font-bold white-pill-btn' : 'font-semibold surface-card'}`;
+            });
+
+            document.querySelectorAll('.font-opt').forEach((btn) => {
+                const active = btn.dataset.font === app.settings.font;
+                const isCaveat = btn.dataset.font === 'Caveat, cursive';
+                btn.className = `font-opt px-4 py-3 rounded-2xl ${isCaveat ? 'text-sm' : 'text-xs'} tap-anim ${active ? 'font-bold white-pill-btn' : 'font-semibold surface-card'}`;
+            });
+
+            persistState();
+        }
+
+        function syncSettingsProfile() {
+            const me = getMe();
+            if (!me) return;
+            const displayName = me.displayName || me.username;
+            const handle = me.username;
+            const bioText = app.settings.privateProfile ? 'Private profile' : (me.bio || app.bio || 'Tap to edit profile');
+            const avatarMarkup = app.avatarUrl
+                ? `<img src="${app.avatarUrl}" alt="${displayName}" class="w-full h-full object-cover" />`
+                : displayName.charAt(0).toUpperCase();
+
+            $('settings-display-name').textContent = displayName;
+            $('settings-bio-line').textContent = bioText;
+            $('settings-avatar').innerHTML = avatarMarkup;
+
+            $('acc-card-name').textContent = displayName;
+            $('acc-card-handle').textContent = handle;
+            $('acc-avatar-circle').innerHTML = avatarMarkup;
+            $('acc-display-input').value = displayName;
+            $('acc-bio-input').value = me.bio || '';
+
+            $('privacy-handle').textContent = handle;
+            $('toggle-private-profile').textContent = app.settings.privateProfile ? 'On' : 'Off';
+        }
+
+        function setDrawerOpen(el, open) {
             if (!el) return;
-            el.classList.toggle('open', Boolean(isOpen));
+            el.classList.toggle('drawer-open', open);
+            el.classList.toggle('drawer-closed', !open);
         }
 
-        function getActiveAccount() {
-            if (app.currentUser && app.accounts[app.currentUser]) {
-                return app.accounts[app.currentUser];
+        function syncAuthGate() {
+            const gate = $('auth-gate');
+            const signedIn = Boolean(app.isSignedIn && getMe());
+            gate.classList.toggle('hidden', signedIn);
+            if (signedIn) {
+                syncSettingsProfile();
+                renderStage();
             }
-            return null;
         }
 
-        function syncProfileUI() {
-            const acc = getActiveAccount();
-            const name = acc ? acc.displayName : 'Guest User';
-            const handle = acc ? `@${acc.username}` : '@guest';
-            $('header-subtitle').textContent = handle;
-            $('settings-display-name').textContent = name;
-            $('settings-handle').textContent = handle;
-            $('settings-avatar').textContent = name.charAt(0).toUpperCase();
-
-            if (acc) {
-                $('btn-signout').classList.remove('hidden');
-                $('auth-box').classList.add('hidden');
-                const badgeCount = (acc.pendingRequests?.length || 0) + (acc.sentRequests?.length || 0);
-                $('friend-badge').textContent = badgeCount;
+        function setAuthMode(mode) {
+            app.authMode = mode;
+            const isSignup = mode === 'signup';
+            $('signup-name-wrap').classList.toggle('hidden', !isSignup);
+            $('auth-submit-btn').textContent = isSignup ? 'Create Account' : 'Sign In';
+            $('auth-error').classList.add('hidden');
+            $('mode-signin-btn').className = `py-2 rounded-xl text-xs tap-anim ${!isSignup ? 'font-bold white-pill-btn' : 'font-semibold'}`;
+            $('mode-signup-btn').className = `py-2 rounded-xl text-xs tap-anim ${isSignup ? 'font-bold white-pill-btn' : 'font-semibold'}`;
+            if (!isSignup) {
+                $('mode-signup-btn').style.color = 'var(--text-secondary)';
+                $('mode-signin-btn').style.color = '#0a0a0a';
             } else {
-                $('btn-signout').classList.add('hidden');
-                $('auth-box').classList.remove('hidden');
-                $('friend-badge').textContent = (app.guestSentRequests?.length || 0);
+                $('mode-signin-btn').style.color = 'var(--text-secondary)';
+                $('mode-signup-btn').style.color = '#0a0a0a';
             }
         }
 
-        function renderFriendsScreen() {
-            const acc = getActiveAccount();
-            const pending = acc ? acc.pendingRequests : [];
-            const sent = acc ? acc.sentRequests : (app.guestSentRequests || []);
-            const friends = acc ? acc.friends : ['owlin'];
-
-            $('pending-requests-list').innerHTML = pending.length
-                ? pending.map(u => `
-                    <div class="p-3.5 rounded-2xl card-surface flex items-center justify-between">
-                        <div>
-                            <p class="font-semibold text-sm">${app.accounts[u]?.displayName || u}</p>
-                            <p class="text-xs" style="color: var(--muted);">@${u}</p>
-                        </div>
-                        <button onclick="acceptRequest('${u}')" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-semibold">Accept</button>
-                    </div>
-                `).join('')
-                : `<p class="text-xs py-2" style="color: var(--muted);">No pending requests</p>`;
-
-            $('sent-requests-list').innerHTML = sent.length
-                ? sent.map(u => `
-                    <div class="p-3.5 rounded-2xl card-surface flex items-center justify-between">
-                        <div>
-                            <p class="font-semibold text-sm">${app.accounts[u]?.displayName || u}</p>
-                            <p class="text-xs" style="color: var(--muted);">@${u}</p>
-                        </div>
-                        <span class="px-3 py-1 rounded-xl card-surface-2 text-xs font-medium" style="color: var(--muted);">Pending</span>
-                    </div>
-                `).join('')
-                : `<p class="text-xs py-2" style="color: var(--muted);">No sent requests</p>`;
-
-            $('friends-list').innerHTML = friends.length
-                ? friends.map(u => `
-                    <div onclick="openChatWith('${u}')" class="p-3.5 rounded-2xl card-surface flex items-center justify-between cursor-pointer hover:border-indigo-500/50 transition">
-                        <div class="flex items-center gap-3">
-                            <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white font-bold flex items-center justify-center text-sm">
-                                ${(app.accounts[u]?.displayName || u).charAt(0).toUpperCase()}
-                            </div>
-                            <div>
-                                <p class="font-semibold text-sm">${app.accounts[u]?.displayName || u}</p>
-                                <p class="text-xs" style="color: var(--muted);">@${u}</p>
-                            </div>
-                        </div>
-                        <span class="text-xs text-indigo-400 font-semibold">Message</span>
-                    </div>
-                `).join('')
-                : `<p class="text-xs py-2" style="color: var(--muted);">No friends added yet</p>`;
+        function getDmRoomId(userA, userB) {
+            return ['dm', ...[userA, userB].sort()].join('__');
         }
 
-        window.acceptRequest = function(username) {
-            const acc = getActiveAccount();
-            if (!acc) return;
-            acc.pendingRequests = acc.pendingRequests.filter(u => u !== username);
-            if (!acc.friends.includes(username)) acc.friends.push(username);
-            if (app.accounts[username] && !app.accounts[username].friends.includes(acc.username)) {
-                app.accounts[username].friends.push(acc.username);
+        function openConversation(roomId, title, subtitle) {
+            app.activeRoomId = roomId;
+            $('room-title').textContent = title;
+            $('room-subtitle').textContent = subtitle || '';
+            setDrawerOpen($('chat-room-drawer'), true);
+            renderMessagesFeed();
+        }
+
+        function renderMessagesFeed() {
+            const feed = $('room-messages');
+            const roomId = app.activeRoomId;
+            if (!feed || !roomId) return;
+            const msgs = app.chats[roomId] || [];
+            const me = getMe();
+
+            if (msgs.length === 0) {
+                feed.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">No messages yet. Say hello!</p>`;
+                return;
             }
-            saveState();
-            syncProfileUI();
-            renderFriendsScreen();
-            renderStage();
-            showToast(`You and @${username} are now friends!`);
-        };
+
+            feed.innerHTML = msgs.map((m) => {
+                const isMine = me && m.sender === me.username;
+                const senderLabel = isMine ? (me.displayName || me.username) : (m.senderName || m.sender);
+                if (isMine) {
+                    return `
+                        <div class="flex flex-col items-end anim-item">
+                            <span class="text-[11px] font-bold mb-1 px-1">${senderLabel}</span>
+                            <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm border-2" style="background-color: var(--sent-bg); color: var(--sent-text); border-color: var(--border-line);">
+                                ${m.text}
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="flex flex-col items-start anim-item">
+                        <span class="text-[11px] font-semibold mb-1 px-1" style="color: var(--text-secondary);">${senderLabel}</span>
+                        <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-sm border-2" style="background-color: var(--recv-bg); color: var(--recv-text); border-color: var(--border-line);">
+                            ${m.text}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            feed.scrollTop = feed.scrollHeight;
+        }
 
         function renderStage() {
-            const stage = $('stage');
-            const query = $('search-input').value.trim().toLowerCase();
-            const titles = { chats: 'Chats', communities: 'Communities', followers: 'Friends', calls: 'Calls' };
-            $('header-title').textContent = titles[app.activeTab] || 'Chats';
+            const container = $('stage-content');
+            const me = getMe();
+            if (!container || !me) return;
 
-            document.querySelectorAll('.nav-btn').forEach(btn => {
-                const active = btn.dataset.nav === app.activeTab;
-                btn.classList.toggle('text-indigo-400', active);
-                btn.classList.toggle('opacity-60', !active);
+            const q = $('search-input').value.trim().toLowerCase();
+            const tabTitles = { chats: 'Chat', communities: 'Communities', followers: 'Followers', calls: 'Calls' };
+            $('main-title').textContent = tabTitles[app.activeTab] || 'Chat';
+
+            document.querySelectorAll('.nav-tab').forEach((btn) => {
+                const active = btn.dataset.tab === app.activeTab;
+                btn.className = `nav-tab min-w-0 flex flex-col items-center justify-center py-1.5 px-1 rounded-2xl tap-anim ${active ? 'white-pill-btn' : ''}`;
+                btn.style.color = active ? '#0a0a0a' : 'var(--text-secondary)';
             });
 
             if (app.activeTab === 'chats') {
-                const acc = getActiveAccount();
-                const chatUsers = new Set(['owlin', ...(acc?.friends || []), ...Object.keys(app.chats)]);
-                const list = Array.from(chatUsers).filter(u => {
-                    const name = (app.accounts[u]?.displayName || u).toLowerCase();
-                    return !query || name.includes(query) || u.includes(query);
-                });
-
-                if (!list.length) {
-                    stage.innerHTML = emptyStateMarkup('No chats found', 'Search another name or add friends above.');
-                    return;
-                }
-
-                stage.innerHTML = list.map(u => {
-                    const profile = app.accounts[u] || { username: u, displayName: u };
-                    const msgs = app.chats[u] || [];
-                    const last = msgs[msgs.length - 1];
-                    return `
-                        <div onclick="openChatWith('${u}')" class="p-3.5 rounded-2xl card-surface flex items-center justify-between cursor-pointer hover:border-indigo-500/50 transition">
-                            <div class="flex items-center gap-3 min-w-0">
-                                <div class="w-11 h-11 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center shrink-0">
-                                    ${profile.displayName.charAt(0).toUpperCase()}
-                                </div>
+                const friends = (me.friends || []).filter((h) => !q || h.toLowerCase().includes(q));
+                if (friends.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">No chats yet. Tap Find Friends to add someone.</p>`;
+                } else {
+                    container.innerHTML = friends.map((handle) => {
+                        const acc = app.accounts[handle];
+                        const label = acc ? acc.displayName : `@${handle}`;
+                        const roomId = getDmRoomId(me.username, handle);
+                        const history = app.chats[roomId] || [];
+                        const lastMsg = history.length ? history[history.length - 1].text : `@${handle}`;
+                        return `
+                            <button type="button" data-open-dm="${handle}" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between text-left anim-item">
                                 <div class="min-w-0">
-                                    <p class="font-semibold text-sm truncate">${profile.displayName}</p>
-                                    <p class="text-xs truncate" style="color: var(--muted);">${last ? last.text : 'Tap to start chatting'}</p>
+                                    <p class="text-sm font-bold truncate">${label}</p>
+                                    <p class="text-xs truncate" style="color: var(--text-secondary);">${lastMsg}</p>
                                 </div>
-                            </div>
-                            <span class="text-[11px] shrink-0 ml-2" style="color: var(--muted);">${last ? last.time : ''}</span>
-                        </div>
-                    `;
-                }).join('');
+                                <span class="text-xs font-semibold" style="color: var(--text-secondary);">Chat</span>
+                            </button>
+                        `;
+                    }).join('');
+                }
             } else if (app.activeTab === 'communities') {
-                const filtered = app.communities.filter(c => !query || c.name.toLowerCase().includes(query));
-                stage.innerHTML = filtered.length
-                    ? filtered.map(c => `
-                        <div onclick="openChatWith('community_${c.id}')" class="p-4 rounded-2xl card-surface flex items-center justify-between cursor-pointer hover:border-indigo-500/50 transition">
-                            <div class="flex items-center gap-3">
-                                <div class="w-11 h-11 rounded-2xl bg-emerald-600/20 text-emerald-400 font-bold flex items-center justify-center">
-                                    #
-                                </div>
-                                <div>
-                                    <p class="font-semibold text-sm">${c.name}</p>
-                                    <p class="text-xs" style="color: var(--muted);">${c.lastMsg}</p>
-                                </div>
+                const servers = (app.servers || []).filter((s) => !q || s.name.toLowerCase().includes(q));
+                if (servers.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">No servers yet. Create one inside Settings → Create Server.</p>`;
+                } else {
+                    container.innerHTML = servers.map((s) => `
+                        <button type="button" data-open-server="${s.id}" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between text-left anim-item">
+                            <div class="min-w-0">
+                                <p class="text-sm font-bold truncate">${s.name}</p>
+                                <p class="text-xs truncate" style="color: var(--text-secondary);">${s.description || 'Empty server'}</p>
                             </div>
-                            <span class="text-xs px-2.5 py-1 rounded-full card-surface-2">${c.members}</span>
-                        </div>
-                    `).join('')
-                    : emptyStateMarkup('No communities', 'Create one inside Settings.');
+                            <span class="text-[11px] font-semibold" style="color: var(--text-secondary);">0 members</span>
+                        </button>
+                    `).join('');
+                }
             } else if (app.activeTab === 'followers') {
-                const acc = getActiveAccount();
-                const friends = acc ? acc.friends : ['owlin'];
-                stage.innerHTML = friends.length
-                    ? friends.map(u => `
-                        <div onclick="openChatWith('${u}')" class="p-3.5 rounded-2xl card-surface flex items-center justify-between cursor-pointer">
-                            <div class="flex items-center gap-3">
-                                <div class="w-10 h-10 rounded-2xl bg-indigo-600 text-white font-bold flex items-center justify-center">
-                                    ${(app.accounts[u]?.displayName || u).charAt(0).toUpperCase()}
-                                </div>
-                                <div>
-                                    <p class="font-semibold text-sm">${app.accounts[u]?.displayName || u}</p>
-                                    <p class="text-xs" style="color: var(--muted);">@${u}</p>
-                                </div>
-                            </div>
-                            <span class="text-xs font-semibold text-indigo-400">Chat</span>
+                const friends = (me.friends || []).filter((h) => !q || h.toLowerCase().includes(q));
+                if (friends.length === 0) {
+                    container.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">No connections yet.</p>`;
+                } else {
+                    container.innerHTML = friends.map((h) => `
+                        <div class="px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between anim-item">
+                            <span class="text-sm font-bold">@${h}</span>
+                            <button type="button" data-open-dm="${h}" class="px-3 py-1 rounded-xl text-xs font-bold white-pill-btn tap-anim">Message</button>
                         </div>
-                    `).join('')
-                    : emptyStateMarkup('No friends yet', 'Tap Find Friends above to add someone.');
+                    `).join('');
+                }
             } else if (app.activeTab === 'calls') {
-                stage.innerHTML = app.calls.length
-                    ? app.calls.map(call => `
-                        <div class="p-3.5 rounded-2xl card-surface flex items-center justify-between">
-                            <div>
-                                <p class="font-semibold text-sm">${call.name}</p>
-                                <p class="text-xs" style="color: var(--muted);">${call.time}</p>
-                            </div>
-                            <span class="text-xs text-emerald-400 font-semibold">Voice Call</span>
-                        </div>
-                    `).join('')
-                    : emptyStateMarkup('No recent calls', 'Start a call from any open conversation.');
+                container.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">No recent calls.</p>`;
             }
+
+            container.querySelectorAll('[data-open-dm]').forEach((btn) => {
+                btn.onclick = () => {
+                    const target = btn.dataset.openDm;
+                    const acc = app.accounts[target];
+                    openConversation(getDmRoomId(me.username, target), acc ? acc.displayName : `@${target}`, `@${target}`);
+                };
+            });
+
+            container.querySelectorAll('[data-open-server]').forEach((btn) => {
+                btn.onclick = () => {
+                    const srv = app.servers.find((item) => item.id === btn.dataset.openServer);
+                    if (!srv) return;
+                    openConversation(`server__${srv.id}`, srv.name, srv.description || 'Server');
+                };
+            });
         }
 
-        function emptyStateMarkup(title, subtitle) {
-            return `
-                <div class="empty-state py-14 px-4 text-center flex flex-col items-center justify-center">
-                    <div class="w-14 h-14 rounded-2xl card-surface-2 flex items-center justify-center mb-3 opacity-70">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                            <circle cx="12" cy="12" r="10"></circle>
-                            <line x1="12" y1="8" x2="12" y2="12"></line>
-                            <line x1="12" y1="16" x2="12.01" y2="16"></line>
-                        </svg>
-                    </div>
-                    <p class="font-semibold text-sm">${title}</p>
-                    <p class="text-xs mt-1" style="color: var(--muted);">${subtitle}</p>
+        function renderFriendsModal() {
+            const me = getMe();
+            const list = $('friends-list-container');
+            if (!me || !list) return;
+            const friends = me.friends || [];
+            if (friends.length === 0) {
+                list.innerHTML = `<p class="text-xs text-center py-4" style="color: var(--text-secondary);">Add a friend by @username above.</p>`;
+                return;
+            }
+            list.innerHTML = friends.map((h) => `
+                <div class="p-3 rounded-2xl surface-card flex items-center justify-between">
+                    <span class="text-xs font-bold">@${h}</span>
+                    <button type="button" data-dm-friend="${h}" class="px-3 py-1 rounded-xl text-xs font-bold white-pill-btn tap-anim">Chat</button>
                 </div>
-            `;
+            `).join('');
+
+            list.querySelectorAll('[data-dm-friend]').forEach((btn) => {
+                btn.onclick = () => {
+                    const h = btn.dataset.dmFriend;
+                    $('friends-modal').classList.add('hidden');
+                    openConversation(getDmRoomId(me.username, h), `@${h}`, 'Direct Message');
+                };
+            });
         }
 
-        window.openChatWith = function(targetId) {
-            app.activeChatUser = targetId;
-            setDrawerOpen($('friends-screen'), false);
+        // Auth event listeners
+        $('mode-signin-btn').onclick = () => setAuthMode('signin');
+        $('mode-signup-btn').onclick = () => setAuthMode('signup');
 
-            let displayName = targetId;
-            let handle = `@${targetId}`;
-            if (targetId.startsWith('community_')) {
-                const cid = targetId.replace('community_', '');
-                const comm = app.communities.find(c => c.id === cid);
-                displayName = comm ? comm.name : cid;
-                handle = 'Community Channel';
-            } else if (app.accounts[targetId]) {
-                displayName = app.accounts[targetId].displayName;
+        $('auth-form').onsubmit = (e) => {
+            e.preventDefault();
+            const handle = normalizeHandle($('auth-username').value);
+            const password = $('auth-password').value;
+            const displayNameInput = $('auth-display-name').value.trim();
+            const errEl = $('auth-error');
+
+            if (!handle || password.length < 4) {
+                errEl.textContent = 'Enter a valid username and password (4+ chars).';
+                errEl.classList.remove('hidden');
+                return;
             }
 
-            $('desktop-empty-pane').classList.add('hidden');
-            $('desktop-active-pane').classList.remove('hidden');
-            $('desktop-chat-name').textContent = displayName;
-            $('desktop-chat-handle').textContent = handle;
-            $('desktop-chat-avatar').textContent = displayName.charAt(0).toUpperCase();
-
-            $('mobile-chat-name').textContent = displayName;
-            $('mobile-chat-handle').textContent = handle;
-            if (window.innerWidth < 768) {
-                setDrawerOpen($('mobile-chat-drawer'), true);
+            if (app.authMode === 'signup') {
+                app.accounts[handle] = {
+                    username: handle,
+                    displayName: displayNameInput || handle,
+                    password,
+                    bio: 'Tap to edit profile',
+                    friends: []
+                };
+                app.activeUser = handle;
+                app.isSignedIn = true;
+                errEl.classList.add('hidden');
+                persistState();
+                syncAuthGate();
+                showToast('Account created');
+                return;
             }
 
-            renderMessages();
+            const existing = app.accounts[handle];
+            if (!existing) {
+                app.accounts[handle] = {
+                    username: handle,
+                    displayName: handle,
+                    password,
+                    bio: 'Tap to edit profile',
+                    friends: []
+                };
+                app.activeUser = handle;
+                app.isSignedIn = true;
+                errEl.classList.add('hidden');
+                persistState();
+                syncAuthGate();
+                showToast(`Signed in as @${handle}`);
+                return;
+            }
+
+            if (existing.password && existing.password !== password) {
+                errEl.textContent = 'Incorrect password for this account.';
+                errEl.classList.remove('hidden');
+                return;
+            }
+
+            app.activeUser = handle;
+            app.isSignedIn = true;
+            errEl.classList.add('hidden');
+            persistState();
+            syncAuthGate();
+            showToast(`Welcome back, ${existing.displayName || handle}`);
         };
 
-        function renderMessages() {
-            const target = app.activeChatUser;
-            if (!target) return;
-            const msgs = app.chats[target] || [];
-            const me = app.currentUser || 'me';
+        // Theme & navigation listeners
+        $('auth-theme-btn').onclick = () => {
+            app.darkMode = !app.darkMode;
+            applyTheme();
+        };
 
-            const html = msgs.length
-                ? msgs.map(m => {
-                    const isMine = m.sender === me || m.sender === 'me';
-                    return `
-                        <div class="flex ${isMine ? 'justify-end' : 'justify-start'}">
-                            <div class="max-w-[78%] px-4 py-2.5 rounded-2xl text-sm ${isMine ? 'bg-indigo-600 text-white rounded-br-sm' : 'card-surface rounded-bl-sm'}">
-                                <p>${m.text}</p>
-                                <p class="text-[10px] mt-1 opacity-70 text-right">${m.time}</p>
-                            </div>
-                        </div>
-                    `;
-                }).join('')
-                : `<p class="text-center text-xs py-10" style="color: var(--muted);">Say hello to start the conversation!</p>`;
+        $('btn-theme').onclick = () => {
+            app.darkMode = !app.darkMode;
+            applyTheme();
+        };
 
-            $('desktop-messages').innerHTML = html;
-            $('mobile-messages').innerHTML = html;
-            $('desktop-messages').scrollTop = $('desktop-messages').scrollHeight;
-            $('mobile-messages').scrollTop = $('mobile-messages').scrollHeight;
-        }
+        $('btn-settings').onclick = () => {
+            syncSettingsProfile();
+            setDrawerOpen($('settings-screen'), true);
+        };
 
-        function sendMessage(text) {
-            const clean = text.trim();
-            if (!clean || !app.activeChatUser) return;
-            if (!app.chats[app.activeChatUser]) app.chats[app.activeChatUser] = [];
+        $('btn-back-settings').onclick = () => setDrawerOpen($('settings-screen'), false);
 
-            const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-            app.chats[app.activeChatUser].push({
-                sender: app.currentUser || 'me',
-                text: clean,
-                time: now
-            });
-            saveState();
-            renderMessages();
+        $('btn-switch-account').onclick = () => {
+            app.isSignedIn = false;
+            setDrawerOpen($('settings-screen'), false);
+            setDrawerOpen($('sub-account'), false);
+            setDrawerOpen($('sub-chat'), false);
+            setDrawerOpen($('sub-security'), false);
+            setDrawerOpen($('sub-privacy'), false);
+            setDrawerOpen($('sub-server'), false);
+            setDrawerOpen($('chat-room-drawer'), false);
+            setAuthMode('signin');
+            persistState();
+            syncAuthGate();
+        };
+
+        $('btn-share-thought').onclick = () => {
+            setDrawerOpen($('settings-screen'), true);
+            setDrawerOpen($('sub-account'), true);
+            $('acc-bio-input').focus();
+        };
+
+        // Sub-drawers open/close
+        $('open-sub-account').onclick = () => { syncSettingsProfile(); setDrawerOpen($('sub-account'), true); };
+        $('open-sub-chat').onclick = () => { applyChatAppearance(); setDrawerOpen($('sub-chat'), true); };
+        $('open-sub-security').onclick = () => setDrawerOpen($('sub-security'), true);
+        $('open-sub-privacy').onclick = () => { syncSettingsProfile(); setDrawerOpen($('sub-privacy'), true); };
+        $('open-sub-server').onclick = () => setDrawerOpen($('sub-server'), true);
+
+        document.querySelectorAll('[data-close-sub]').forEach((btn) => {
+            btn.onclick = () => setDrawerOpen($(btn.dataset.closeSub), false);
+        });
+
+        // Account avatar & profile save
+        $('acc-avatar-picker').onclick = () => $('acc-avatar-file').click();
+        $('acc-avatar-file').onchange = (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                app.avatarUrl = String(reader.result);
+                persistState();
+                syncSettingsProfile();
+                showToast('Avatar updated');
+            };
+            reader.readAsDataURL(file);
+        };
+
+        $('account-form').onsubmit = (e) => {
+            e.preventDefault();
+            const me = getMe();
+            if (!me) return;
+            const dName = $('acc-display-input').value.trim();
+            const bioVal = $('acc-bio-input').value.trim() || 'Tap to edit profile';
+            if (dName.length < 3) return;
+            me.displayName = dName;
+            me.bio = bioVal;
+            app.bio = bioVal;
+            persistState();
+            syncSettingsProfile();
             renderStage();
-        }
+            setDrawerOpen($('sub-account'), false);
+            showToast('Account saved');
+        };
 
-        // Event Listeners
-        document.querySelectorAll('.nav-btn').forEach(btn => {
+        // Chat appearance options
+        document.querySelectorAll('.color-opt').forEach((btn) => {
             btn.onclick = () => {
-                app.activeTab = btn.dataset.nav;
+                app.settings.messageColor = btn.dataset.color;
+                applyChatAppearance();
+                renderMessagesFeed();
+            };
+        });
+
+        document.querySelectorAll('.wall-opt').forEach((btn) => {
+            btn.onclick = () => {
+                app.settings.wallpaper = btn.dataset.wallpaper;
+                applyChatAppearance();
+            };
+        });
+
+        document.querySelectorAll('.font-opt').forEach((btn) => {
+            btn.onclick = () => {
+                app.settings.font = btn.dataset.font;
+                applyChatAppearance();
+            };
+        });
+
+        // Security & Privacy
+        $('password-form').onsubmit = (e) => {
+            e.preventDefault();
+            const me = getMe();
+            const nextPass = $('new-password-input').value;
+            if (!me || nextPass.length < 4) return;
+            me.password = nextPass;
+            $('new-password-input').value = '';
+            persistState();
+            showToast('Password updated');
+        };
+
+        $('btn-logout').onclick = () => $('btn-switch-account').click();
+        $('btn-logout-device').onclick = () => $('btn-switch-account').click();
+        $('btn-add-account').onclick = () => {
+            $('btn-switch-account').click();
+            setAuthMode('signup');
+        };
+
+        $('toggle-private-profile').onclick = () => {
+            app.settings.privateProfile = !app.settings.privateProfile;
+            persistState();
+            syncSettingsProfile();
+        };
+
+        // Create Server (empty server, no channels, no bot members)
+        $('server-name-input').oninput = (e) => {
+            $('server-preview-name').textContent = e.target.value.trim() || 'New Server';
+        };
+        $('server-desc-input').oninput = (e) => {
+            $('server-preview-desc').textContent = e.target.value.trim() || 'Server description preview';
+        };
+
+        document.querySelectorAll('[data-preset-icon]').forEach((btn) => {
+            btn.onclick = () => {
+                app.serverDraftIcon = btn.dataset.presetIcon;
+                $('server-preview-icon').innerHTML = btn.innerHTML;
+            };
+        });
+
+        $('btn-upload-server-icon').onclick = () => $('server-icon-file').click();
+        $('server-icon-file').onchange = (e) => {
+            const file = e.target.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                app.serverDraftIcon = String(reader.result);
+                $('server-preview-icon').innerHTML = `<img src="${app.serverDraftIcon}" class="w-full h-full object-cover" alt="Server icon" />`;
+            };
+            reader.readAsDataURL(file);
+        };
+
+        $('create-server-form').onsubmit = (e) => {
+            e.preventDefault();
+            const name = $('server-name-input').value.trim();
+            const description = $('server-desc-input').value.trim();
+            if (!name) return;
+            app.servers.push({
+                id: 'srv_' + Date.now(),
+                name,
+                description,
+                icon: app.serverDraftIcon
+            });
+            $('server-name-input').value = '';
+            $('server-desc-input').value = '';
+            $('server-preview-name').textContent = 'New Server';
+            $('server-preview-desc').textContent = 'Server description preview';
+            persistState();
+            setDrawerOpen($('sub-server'), false);
+            setDrawerOpen($('settings-screen'), false);
+            app.activeTab = 'communities';
+            renderStage();
+            showToast('Server created');
+        };
+
+        // Find Friends modal
+        $('btn-find-friends').onclick = () => {
+            renderFriendsModal();
+            $('friends-modal').classList.remove('hidden');
+        };
+        $('close-friends-modal').onclick = () => $('friends-modal').classList.add('hidden');
+
+        $('add-friend-form').onsubmit = (e) => {
+            e.preventDefault();
+            const me = getMe();
+            if (!me) return;
+            const handle = normalizeHandle($('friend-handle-input').value);
+            if (!handle || handle === me.username) return;
+            me.friends = me.friends || [];
+            if (!me.friends.includes(handle)) {
+                me.friends.push(handle);
+            }
+            if (!app.accounts[handle]) {
+                app.accounts[handle] = {
+                    username: handle,
+                    displayName: `@${handle}`,
+                    password: 'password',
+                    bio: '',
+                    friends: []
+                };
+            }
+            $('friend-handle-input').value = '';
+            persistState();
+            renderFriendsModal();
+            renderStage();
+            showToast(`Added @${handle}`);
+        };
+
+        // Tabs & Search
+        document.querySelectorAll('.nav-tab').forEach((btn) => {
+            btn.onclick = () => {
+                app.activeTab = btn.dataset.tab;
+                persistState();
                 renderStage();
             };
         });
 
         $('search-input').oninput = () => renderStage();
 
-        $('btn-theme').onclick = () => {
-            const isDark = document.documentElement.classList.toggle('dark');
-            app.theme = isDark ? 'dark' : 'light';
-            saveState();
-        };
+        // Chat Room messaging
+        $('btn-close-room').onclick = () => setDrawerOpen($('chat-room-drawer'), false);
 
-        $('btn-open-friends').onclick = () => {
-            renderFriendsScreen();
-            setDrawerOpen($('friends-screen'), true);
-        };
-        $('btn-close-friends').onclick = () => setDrawerOpen($('friends-screen'), false);
-
-        $('btn-open-settings').onclick = () => {
-            syncProfileUI();
-            setDrawerOpen($('settings-screen'), true);
-        };
-        $('btn-close-settings').onclick = () => setDrawerOpen($('settings-screen'), false);
-        $('btn-close-mobile-chat').onclick = () => setDrawerOpen($('mobile-chat-drawer'), false);
-
-        $('desktop-msg-form').onsubmit = (e) => {
+        $('room-message-form').onsubmit = (e) => {
             e.preventDefault();
-            sendMessage($('desktop-msg-input').value);
-            $('desktop-msg-input').value = '';
-        };
-
-        $('mobile-msg-form').onsubmit = (e) => {
-            e.preventDefault();
-            sendMessage($('mobile-msg-input').value);
-            $('mobile-msg-input').value = '';
-        };
-
-        $('add-friend-form').onsubmit = (e) => {
-            e.preventDefault();
-            const raw = $('friend-username-input').value.trim().toLowerCase().replace(/^@+/, '');
-            if (!raw) return;
-
-            const acc = getActiveAccount();
-            if (acc && raw === acc.username) {
-                showToast("You can't add yourself");
-                return;
-            }
-
-            if (acc) {
-                if (!acc.sentRequests.includes(raw) && !acc.friends.includes(raw)) {
-                    acc.sentRequests.push(raw);
-                }
-                if (app.accounts[raw] && !app.accounts[raw].pendingRequests.includes(acc.username)) {
-                    app.accounts[raw].pendingRequests.push(acc.username);
-                }
-            } else {
-                if (!app.guestSentRequests) app.guestSentRequests = [];
-                if (!app.guestSentRequests.includes(raw)) app.guestSentRequests.push(raw);
-            }
-
-            $('friend-username-input').value = '';
-            saveState();
-            syncProfileUI();
-            renderFriendsScreen();
-            showToast(`Friend request sent to @${raw}`);
-        };
-
-        // Auth Tabs & Forms
-        $('tab-signin').onclick = () => {
-            $('signin-form').classList.remove('hidden');
-            $('signup-form').classList.add('hidden');
-            $('tab-signin').classList.add('bg-indigo-600', 'text-white');
-            $('tab-signin').classList.remove('opacity-70');
-            $('tab-signup').classList.remove('bg-indigo-600', 'text-white');
-            $('tab-signup').classList.add('opacity-70');
-        };
-
-        $('tab-signup').onclick = () => {
-            $('signup-form').classList.remove('hidden');
-            $('signin-form').classList.add('hidden');
-            $('tab-signup').classList.add('bg-indigo-600', 'text-white');
-            $('tab-signup').classList.remove('opacity-70');
-            $('tab-signin').classList.remove('bg-indigo-600', 'text-white');
-            $('tab-signin').classList.add('opacity-70');
-        };
-
-        $('signin-form').onsubmit = (e) => {
-            e.preventDefault();
-            const u = $('signin-username').value.trim().toLowerCase().replace(/^@+/, '');
-            const p = $('signin-password').value;
-            const found = app.accounts[u];
-            if (!found || found.password !== p) {
-                showToast('Invalid username or password');
-                return;
-            }
-            app.currentUser = u;
-            saveState();
-            syncProfileUI();
-            renderStage();
-            setDrawerOpen($('settings-screen'), false);
-            showToast(`Welcome back, ${found.displayName}!`);
-        };
-
-        $('signup-form').onsubmit = (e) => {
-            e.preventDefault();
-            const dName = $('signup-displayname').value.trim();
-            const u = $('signup-username').value.trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-            const p = $('signup-password').value;
-            if (!u || !dName || !p) return;
-            if (app.accounts[u]) {
-                showToast('Username already taken');
-                return;
-            }
-            app.accounts[u] = {
-                username: u,
-                displayName: dName,
-                password: p,
-                friends: ['owlin'],
-                pendingRequests: [],
-                sentRequests: []
-            };
-            app.currentUser = u;
-            saveState();
-            syncProfileUI();
-            renderStage();
-            setDrawerOpen($('settings-screen'), false);
-            showToast(`Account @${u} created!`);
-        };
-
-        $('btn-signout').onclick = () => {
-            app.currentUser = null;
-            saveState();
-            syncProfileUI();
-            renderStage();
-            showToast('Signed out');
-        };
-
-        $('create-community-form').onsubmit = (e) => {
-            e.preventDefault();
-            const name = $('community-name-input').value.trim();
-            if (!name) return;
-            app.communities.unshift({
-                id: 'c_' + Date.now(),
-                name,
-                members: 1,
-                lastMsg: 'Community created!'
+            const me = getMe();
+            const roomId = app.activeRoomId;
+            const text = $('room-message-input').value.trim();
+            if (!me || !roomId || !text) return;
+            app.chats[roomId] = app.chats[roomId] || [];
+            app.chats[roomId].push({
+                sender: me.username,
+                senderName: me.displayName || me.username,
+                text,
+                ts: Date.now()
             });
-            $('community-name-input').value = '';
-            saveState();
-            app.activeTab = 'communities';
+            $('room-message-input').value = '';
+            persistState();
+            renderMessagesFeed();
             renderStage();
-            setDrawerOpen($('settings-screen'), false);
-            showToast(`Created ${name}`);
         };
 
-        function triggerCall() {
-            if (!app.activeChatUser) return;
-            const name = $('desktop-chat-name').textContent || app.activeChatUser;
-            app.calls.unshift({
-                name,
-                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-            });
-            saveState();
-            showToast(`Calling ${name}...`);
-        }
-
-        $('btn-desktop-call').onclick = triggerCall;
-        $('btn-mobile-call').onclick = triggerCall;
-
-        // Boot
-        if (app.theme === 'light') document.documentElement.classList.remove('dark');
-        syncProfileUI();
-        renderStage();
+        // Initial boot
+        applyTheme();
+        applyChatAppearance();
+        setAuthMode(app.authMode || 'signin');
+        syncAuthGate();
     </script>
 </body>
 </html>
