@@ -814,15 +814,49 @@
                 lastLocalWriteAt = Date.now();
             }
 
+            function mergeAccountSnapshot(uname, data) {
+                const existing = app.accounts[uname] || makeAccountData(uname, data.name || uname, '');
+                const isActiveUser = uname === app.activeUser;
+                const recentlyWroteLocally = isActiveUser && (Date.now() - lastLocalWriteAt < 2500);
+
+                // Preserve optimistic sent/pending requests if a local write just happened
+                const mergedSentRequests = recentlyWroteLocally
+                    ? Array.from(new Set([...(data.sentRequests || []), ...(existing.sentRequests || [])]))
+                    : (Array.isArray(data.sentRequests) ? data.sentRequests : existing.sentRequests || []);
+
+                const mergedPendingRequests = recentlyWroteLocally
+                    ? Array.from(new Set([...(data.pendingRequests || []), ...(existing.pendingRequests || [])]))
+                    : (Array.isArray(data.pendingRequests) ? data.pendingRequests : existing.pendingRequests || []);
+
+                app.accounts[uname] = {
+                    ...existing,
+                    ...data,
+                    password: existing.password || data.password || '',
+                    username: uname,
+                    sentRequests: mergedSentRequests,
+                    pendingRequests: mergedPendingRequests,
+                };
+            }
+
             function syncSettingsProfile(shouldPersist = true) {
-                const current = acc();
-                if (!current) return;
-                renderAvatarEl($('settings-avatar'), current.name, current.avatarUrl, 'bg-[#f97316]');
-                $('settings-name').textContent = current.name;
-                $('settings-bio').textContent = current.bio;
-                $('account-count-badge').textContent = String(Object.keys(app.accounts).length);
-                if (shouldPersist) {
-                    persistState();
+            function startCloudListeners() {
+                if (!cloudEnabled || !fbDb) return;
+                if (!unsubAccounts) {
+                    unsubAccounts = onSnapshot(collection(fbDb, 'public_chat_users'), (snap) => {
+                        snap.forEach((docSnap) => {
+                            mergeAccountSnapshot(docSnap.id, docSnap.data() || {});
+                        });
+                        if (app.signedIn && app.activeUser) {
+                            syncSettingsProfile(false);
+                            renderStage();
+                            if (!$('chat-room-screen').classList.contains('translate-x-full')) {
+                                renderRoomMessages();
+                            }
+                            if (!$('find-friends-screen').classList.contains('translate-x-full')) {
+                                renderFindFriendsFrame();
+                            }
+                        }
+                    }, (err) => console.error('Users listener error:', err));
                 }
             }
 
