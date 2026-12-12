@@ -646,9 +646,9 @@
                 </div>
                 <form id="add-friend-form" class="flex gap-2">
                     <input id="friend-handle-input" type="text" required placeholder="@username" class="flex-1 px-3.5 py-2.5 rounded-2xl text-sm thick-input" />
-                    <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Add</button>
+                    <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Send</button>
                 </form>
-                <div id="friends-list-container" class="space-y-2 max-h-60 overflow-y-auto no-scrollbar"></div>
+                <div id="friends-list-container" class="space-y-3 max-h-64 overflow-y-auto no-scrollbar"></div>
             </div>
         </div>
 
@@ -713,23 +713,37 @@
             calls: []
         });
 
+        function ensureAccountShape(acc, fallbackHandle = '') {
+            const handle = normalizeHandle(acc?.username || fallbackHandle);
+            return {
+                username: handle,
+                displayName: acc?.displayName || (handle ? `@${handle}` : 'User'),
+                password: acc?.password || 'password',
+                bio: acc?.bio || 'Tap to edit profile',
+                friends: Array.isArray(acc?.friends) ? Array.from(new Set(acc.friends.map(normalizeHandle).filter(Boolean))) : [],
+                incomingRequests: Array.isArray(acc?.incomingRequests) ? Array.from(new Set(acc.incomingRequests.map(normalizeHandle).filter(Boolean))) : [],
+                outgoingRequests: Array.isArray(acc?.outgoingRequests) ? Array.from(new Set(acc.outgoingRequests.map(normalizeHandle).filter(Boolean))) : []
+            };
+        }
+
         function loadState() {
             try {
-                const raw = localStorage.getItem(STORAGE_KEY);
+                let raw = null;
+                try {
+                    raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
+                } catch (storageErr) {
+                    raw = null;
+                }
                 if (!raw) return defaultState();
                 const parsed = JSON.parse(raw);
-                const base = defaultState();
-                return {
-                    ...base,
-                    ...parsed,
-                    settings: { ...base.settings, ...(parsed.settings || {}) },
-                    accounts: { ...base.accounts, ...(parsed.accounts || {}) },
-                    servers: Array.isArray(parsed.servers) ? parsed.servers : [],
-                    chats: parsed.chats || {},
-                    calls: Array.isArray(parsed.calls) ? parsed.calls : []
-                };
+// ... existing code ... -->
+        function persistState() {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(app));
+                }
             } catch (err) {
-                return defaultState();
+                // Ignore storage quota or private-mode restrictions on mobile
             }
         }
 
@@ -938,7 +952,11 @@
             if (app.activeTab === 'chats') {
                 const friends = (me.friends || []).filter((h) => !q || h.toLowerCase().includes(q));
                 if (friends.length === 0) {
-                    container.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">No chats yet. Tap Find Friends to add someone.</p>`;
+                    const pendingCount = (me.incomingRequests || []).length;
+                    const hint = pendingCount > 0
+                        ? `You have ${pendingCount} pending friend request${pendingCount > 1 ? 's' : ''}. Open Find Friends to accept.`
+                        : 'No accepted chats yet. Send a friend request in Find Friends and accept it first.';
+                    container.innerHTML = `<p class="text-xs text-center py-8" style="color: var(--text-secondary);">${hint}</p>`;
                 } else {
                     container.innerHTML = friends.map((handle) => {
                         const acc = app.accounts[handle];
@@ -990,7 +1008,11 @@
 
             container.querySelectorAll('[data-open-dm]').forEach((btn) => {
                 btn.onclick = () => {
-                    const target = btn.dataset.openDm;
+                    const target = normalizeHandle(btn.dataset.openDm);
+                    if (!(me.friends || []).includes(target)) {
+                        showToast('Accept friend request before chatting');
+                        return;
+                    }
                     const acc = app.accounts[target];
                     openConversation(getDmRoomId(me.username, target), acc ? acc.displayName : `@${target}`, `@${target}`);
                 };
@@ -1009,21 +1031,101 @@
             const me = getMe();
             const list = $('friends-list-container');
             if (!me || !list) return;
+
+            const incoming = (me.incomingRequests || []).filter((h) => !(me.friends || []).includes(h));
+            const outgoing = (me.outgoingRequests || []).filter((h) => !(me.friends || []).includes(h));
             const friends = me.friends || [];
-            if (friends.length === 0) {
-                list.innerHTML = `<p class="text-xs text-center py-4" style="color: var(--text-secondary);">Add a friend by @username above.</p>`;
-                return;
+
+            let html = '';
+
+            html += `<div class="space-y-2">
+                <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Pending Requests (${incoming.length})</p>`;
+            if (incoming.length === 0) {
+                html += `<p class="text-xs py-2" style="color: var(--text-secondary);">No pending requests.</p>`;
+            } else {
+                html += incoming.map((h) => `
+                    <div class="p-3 rounded-2xl surface-card flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold truncate">@${h}</span>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" data-accept-friend="${h}" class="px-3 py-1 rounded-xl text-xs font-bold white-pill-btn tap-anim">Accept</button>
+                            <button type="button" data-decline-friend="${h}" class="px-2.5 py-1 rounded-xl text-xs font-semibold surface-card tap-anim">Decline</button>
+                        </div>
+                    </div>
+                `).join('');
             }
-            list.innerHTML = friends.map((h) => `
-                <div class="p-3 rounded-2xl surface-card flex items-center justify-between">
-                    <span class="text-xs font-bold">@${h}</span>
-                    <button type="button" data-dm-friend="${h}" class="px-3 py-1 rounded-xl text-xs font-bold white-pill-btn tap-anim">Chat</button>
-                </div>
-            `).join('');
+            html += `</div>`;
+
+            if (outgoing.length > 0) {
+                html += `<div class="space-y-2">
+                    <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Sent Pending (${outgoing.length})</p>
+                    ${outgoing.map((h) => `
+                        <div class="p-3 rounded-2xl surface-card flex items-center justify-between gap-2">
+                            <span class="text-xs font-bold truncate">@${h}</span>
+                            <span class="text-[11px] font-semibold" style="color: var(--text-secondary);">Pending</span>
+                        </div>
+                    `).join('')}
+                </div>`;
+            }
+
+            html += `<div class="space-y-2">
+                <p class="text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Friends (${friends.length})</p>`;
+            if (friends.length === 0) {
+                html += `<p class="text-xs py-2" style="color: var(--text-secondary);">No accepted friends yet.</p>`;
+            } else {
+                html += friends.map((h) => `
+                    <div class="p-3 rounded-2xl surface-card flex items-center justify-between gap-2">
+                        <span class="text-xs font-bold truncate">@${h}</span>
+                        <button type="button" data-dm-friend="${h}" class="px-3 py-1 rounded-xl text-xs font-bold white-pill-btn tap-anim">Chat</button>
+                    </div>
+                `).join('');
+            }
+            html += `</div>`;
+
+            list.innerHTML = html;
+
+            list.querySelectorAll('[data-accept-friend]').forEach((btn) => {
+                btn.onclick = () => {
+                    const requester = normalizeHandle(btn.dataset.acceptFriend);
+                    const senderAcc = ensureAccountShape(app.accounts[requester], requester);
+                    app.accounts[requester] = senderAcc;
+
+                    me.incomingRequests = (me.incomingRequests || []).filter((x) => x !== requester);
+                    me.outgoingRequests = (me.outgoingRequests || []).filter((x) => x !== requester);
+                    senderAcc.outgoingRequests = (senderAcc.outgoingRequests || []).filter((x) => x !== me.username);
+                    senderAcc.incomingRequests = (senderAcc.incomingRequests || []).filter((x) => x !== me.username);
+
+                    if (!(me.friends || []).includes(requester)) me.friends.push(requester);
+                    if (!(senderAcc.friends || []).includes(me.username)) senderAcc.friends.push(me.username);
+
+                    persistState();
+                    renderFriendsModal();
+                    renderStage();
+                    showToast(`Accepted @${requester}`);
+                };
+            });
+
+            list.querySelectorAll('[data-decline-friend]').forEach((btn) => {
+                btn.onclick = () => {
+                    const requester = normalizeHandle(btn.dataset.declineFriend);
+                    const senderAcc = app.accounts[requester];
+                    me.incomingRequests = (me.incomingRequests || []).filter((x) => x !== requester);
+                    if (senderAcc) {
+                        senderAcc.outgoingRequests = (senderAcc.outgoingRequests || []).filter((x) => x !== me.username);
+                    }
+                    persistState();
+                    renderFriendsModal();
+                    renderStage();
+                    showToast(`Declined @${requester}`);
+                };
+            });
 
             list.querySelectorAll('[data-dm-friend]').forEach((btn) => {
                 btn.onclick = () => {
-                    const h = btn.dataset.dmFriend;
+                    const h = normalizeHandle(btn.dataset.dmFriend);
+                    if (!(me.friends || []).includes(h)) {
+                        showToast('Accept friend request before chatting');
+                        return;
+                    }
                     $('friends-modal').classList.add('hidden');
                     openConversation(getDmRoomId(me.username, h), `@${h}`, 'Direct Message');
                 };
@@ -1048,13 +1150,15 @@
             }
 
             if (app.authMode === 'signup') {
-                app.accounts[handle] = {
+                app.accounts[handle] = ensureAccountShape({
                     username: handle,
                     displayName: displayNameInput || handle,
                     password,
                     bio: 'Tap to edit profile',
-                    friends: []
-                };
+                    friends: [],
+                    incomingRequests: [],
+                    outgoingRequests: []
+                }, handle);
                 app.activeUser = handle;
                 app.isSignedIn = true;
                 errEl.classList.add('hidden');
@@ -1066,13 +1170,15 @@
 
             const existing = app.accounts[handle];
             if (!existing) {
-                app.accounts[handle] = {
+                app.accounts[handle] = ensureAccountShape({
                     username: handle,
                     displayName: handle,
                     password,
                     bio: 'Tap to edit profile',
-                    friends: []
-                };
+                    friends: [],
+                    incomingRequests: [],
+                    outgoingRequests: []
+                }, handle);
                 app.activeUser = handle;
                 app.isSignedIn = true;
                 errEl.classList.add('hidden');
@@ -1082,7 +1188,10 @@
                 return;
             }
 
-            if (existing.password && existing.password !== password) {
+            const normalizedExisting = ensureAccountShape(existing, handle);
+            app.accounts[handle] = normalizedExisting;
+
+            if (normalizedExisting.password && normalizedExisting.password !== password) {
                 errEl.textContent = 'Incorrect password for this account.';
                 errEl.classList.remove('hidden');
                 return;
@@ -1093,7 +1202,7 @@
             errEl.classList.add('hidden');
             persistState();
             syncAuthGate();
-            showToast(`Welcome back, ${existing.displayName || handle}`);
+            showToast(`Welcome back, ${normalizedExisting.displayName || handle}`);
         };
 
         // Theme & navigation listeners
@@ -1287,25 +1396,44 @@
             const me = getMe();
             if (!me) return;
             const handle = normalizeHandle($('friend-handle-input').value);
-            if (!handle || handle === me.username) return;
-            me.friends = me.friends || [];
-            if (!me.friends.includes(handle)) {
-                me.friends.push(handle);
+            if (!handle || handle === me.username) {
+                showToast('Enter another @username');
+                return;
             }
-            if (!app.accounts[handle]) {
-                app.accounts[handle] = {
-                    username: handle,
-                    displayName: `@${handle}`,
-                    password: 'password',
-                    bio: '',
-                    friends: []
-                };
+
+            const targetAcc = ensureAccountShape(app.accounts[handle], handle);
+            app.accounts[handle] = targetAcc;
+
+            if ((me.friends || []).includes(handle)) {
+                showToast(`@${handle} is already your friend`);
+                return;
             }
+
+            if ((me.incomingRequests || []).includes(handle)) {
+                me.incomingRequests = me.incomingRequests.filter((x) => x !== handle);
+                targetAcc.outgoingRequests = (targetAcc.outgoingRequests || []).filter((x) => x !== me.username);
+                if (!me.friends.includes(handle)) me.friends.push(handle);
+                if (!targetAcc.friends.includes(me.username)) targetAcc.friends.push(me.username);
+                $('friend-handle-input').value = '';
+                persistState();
+                renderFriendsModal();
+                renderStage();
+                showToast(`Connected with @${handle}`);
+                return;
+            }
+
+            if (!(me.outgoingRequests || []).includes(handle)) {
+                me.outgoingRequests.push(handle);
+            }
+            if (!(targetAcc.incomingRequests || []).includes(me.username)) {
+                targetAcc.incomingRequests.push(me.username);
+            }
+
             $('friend-handle-input').value = '';
             persistState();
             renderFriendsModal();
             renderStage();
-            showToast(`Added @${handle}`);
+            showToast(`Friend request sent to @${handle}`);
         };
 
         // Tabs & Search
@@ -1328,6 +1456,16 @@
             const roomId = app.activeRoomId;
             const text = $('room-message-input').value.trim();
             if (!me || !roomId || !text) return;
+
+            if (roomId.startsWith('dm__')) {
+                const parts = roomId.replace(/^dm__/, '').split('__');
+                const otherUser = parts.find((u) => u && u !== me.username);
+                if (otherUser && !(me.friends || []).includes(otherUser)) {
+                    showToast('Accept friend request before sending DMs');
+                    return;
+                }
+            }
+
             app.chats[roomId] = app.chats[roomId] || [];
             app.chats[roomId].push({
                 sender: me.username,
