@@ -805,24 +805,24 @@
                 }
             }
 
-            function syncSettingsProfile() {
+            // Guard against re-entrant render loops or stale Firestore snapshots overwriting fresh local writes
+            let isRenderingStage = false;
+            let isRenderingFriends = false;
+            let lastLocalWriteAt = 0;
+
+            function markLocalWrite() {
+                lastLocalWriteAt = Date.now();
+            }
+
+            function syncSettingsProfile(shouldPersist = true) {
                 const current = acc();
                 if (!current) return;
                 renderAvatarEl($('settings-avatar'), current.name, current.avatarUrl, 'bg-[#f97316]');
                 $('settings-name').textContent = current.name;
                 $('settings-bio').textContent = current.bio;
                 $('account-count-badge').textContent = String(Object.keys(app.accounts).length);
-                persistState();
-            }
-
-            function setDrawerOpen(el, open) {
-                el.setAttribute('aria-hidden', String(!open));
-                if (open) {
-                    el.classList.remove('translate-x-full', 'opacity-0', 'pointer-events-none');
-                    el.classList.add('translate-x-0', 'opacity-100');
-                } else {
-                    el.classList.remove('translate-x-0', 'opacity-100');
-                    el.classList.add('translate-x-full', 'opacity-0', 'pointer-events-none');
+                if (shouldPersist) {
+                    persistState();
                 }
             }
 
@@ -854,15 +854,15 @@
             }
 
             function renderStage() {
+                if (isRenderingStage) return;
                 const current = acc();
                 if (!current) return;
-                const q = ($('search-input').value || '').trim().toLowerCase();
-                const stage = $('main-stage');
-                updateNavStyles(app.activeTab);
-                syncPendingBadge();
-
-                const titles = {
-                    chats: 'Chat',
+                isRenderingStage = true;
+                try {
+                    const q = ($('search-input').value || '').trim().toLowerCase();
+                    const stage = $('main-stage');
+                    updateNavStyles(app.activeTab);
+                    syncPendingBadge();
                     communities: 'Communities',
                     followers: 'Followers',
                     calls: 'Calls',
@@ -875,11 +875,14 @@
                     );
                     if (!filtered.length) {
                         stage.innerHTML = emptyStateMarkup(
-                            '<svg class="w-8 h-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2zM13 8H7m10 4H7"/></svg>',
-                            'Find friends and Chat on this page'
-                        );
-                        return;
-                    }
+                        '<svg class="w-8 h-8 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>',
+                        'No recent calls',
+                        'Start a personal call inside any chat.'
+                    );
+                } finally {
+                    isRenderingStage = false;
+                }
+            }
 
                     stage.innerHTML = `
                         <div class="frame-enter flex flex-col pb-3">
@@ -1446,72 +1449,125 @@
             }
 
             function renderFindFriendsFrame() {
+                if (isRenderingFriends) return;
                 const current = acc();
-                syncPendingBadge();
+                if (!current) return;
+                isRenderingFriends = true;
+                try {
+                    syncPendingBadge();
 
-                // Pending Requests (incoming to this user)
-                const pendingWrap = $('pending-requests-list');
-                pendingWrap.innerHTML = current.pendingRequests.length
-                    ? current.pendingRequests.map((fromHandle) => `
-                        <div class="rounded-2xl bg-zinc-100/90 dark:bg-zinc-900 px-3.5 py-2.5 flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${app.accounts[fromHandle]?.name || fromHandle}</p>
-                                <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">@${fromHandle}</p>
+                    // Pending Requests (incoming to this user)
+                    const pendingWrap = $('pending-requests-list');
+                    pendingWrap.innerHTML = current.pendingRequests.length
+                        ? current.pendingRequests.map((fromHandle) => `
+                            <div class="rounded-2xl bg-zinc-100/90 dark:bg-zinc-900 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${app.accounts[fromHandle]?.name || fromHandle}</p>
+                                    <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">@${fromHandle}</p>
+                                </div>
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <button type="button" data-accept-req="${fromHandle}" class="btn-press px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11.5px] font-semibold">Accept</button>
+                                    <button type="button" data-decline-req="${fromHandle}" class="btn-press px-2.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11.5px] font-semibold">Ignore</button>
+                                </div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                <button type="button" data-accept-req="${fromHandle}" class="btn-press px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11.5px] font-semibold">Accept</button>
-                                <button type="button" data-decline-req="${fromHandle}" class="btn-press px-2.5 py-1.5 rounded-xl bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11.5px] font-semibold">Ignore</button>
-                            </div>
-                        </div>
-                    `).join('')
-                    : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No pending requests</p>`;
+                        `).join('')
+                        : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No pending requests</p>`;
 
-                // Sent Requests
-                const sentWrap = $('sent-requests-list');
-                sentWrap.innerHTML = current.sentRequests.length
-                    ? current.sentRequests.map((toHandle) => `
-                        <div class="rounded-2xl bg-zinc-100/90 dark:bg-zinc-900 px-3.5 py-2.5 flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${app.accounts[toHandle]?.name || toHandle}</p>
-                                <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">@${toHandle}</p>
+                    // Sent Requests
+                    const sentWrap = $('sent-requests-list');
+                    sentWrap.innerHTML = current.sentRequests.length
+                        ? current.sentRequests.map((toHandle) => `
+                            <div class="rounded-2xl bg-zinc-100/90 dark:bg-zinc-900 px-3.5 py-2.5 flex items-center justify-between gap-2">
+                                <div class="min-w-0">
+                                    <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${app.accounts[toHandle]?.name || toHandle}</p>
+                                    <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">@${toHandle}</p>
+                                </div>
+                                <span class="text-[11.5px] font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">Pending</span>
                             </div>
-                            <span class="text-[11.5px] font-semibold text-zinc-500 dark:text-zinc-400 shrink-0">Pending</span>
-                        </div>
-                    `).join('')
-                    : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No sent requests</p>`;
+                        `).join('')
+                        : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No sent requests</p>`;
 
-                // Your Friends
-                const friendsWrap = $('friends-list');
-                friendsWrap.innerHTML = current.contacts.length
-                    ? current.contacts.map((c) => `
-                        <div class="py-2 flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/80">
-                            <div class="min-w-0">
-                                <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${c.name}</p>
-                                <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">${c.handle}</p>
+                    // Your Friends
+                    const friendsWrap = $('friends-list');
+                    friendsWrap.innerHTML = current.contacts.length
+                        ? current.contacts.map((c) => `
+                            <div class="py-2 flex items-center justify-between gap-2 border-b border-zinc-100 dark:border-zinc-800/80">
+                                <div class="min-w-0">
+                                    <p class="text-[13.5px] font-bold text-zinc-950 dark:text-white truncate">${c.name}</p>
+                                    <p class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">${c.handle}</p>
+                                </div>
+                                <button type="button" data-chat-friend="${c.handle.replace(/^@/, '')}" class="btn-press px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11.5px] font-semibold shrink-0">Chat</button>
                             </div>
-                            <button type="button" data-chat-friend="${c.handle.replace(/^@/, '')}" class="btn-press px-3 py-1.5 rounded-xl bg-zinc-950 dark:bg-white text-white dark:text-zinc-950 text-[11.5px] font-semibold shrink-0">Chat</button>
-                        </div>
-                    `).join('')
-                    : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No friends added yet</p>`;
+                        `).join('')
+                        : `<p class="text-[12.5px] text-zinc-500 dark:text-zinc-400 py-1">No friends added yet</p>`;
 
-                pendingWrap.querySelectorAll('[data-accept-req]').forEach((btn) => {
-                    btn.onclick = () => {
-                        const targetHandle = btn.dataset.acceptReq;
-                        current.pendingRequests = current.pendingRequests.filter((h) => h !== targetHandle);
-                        const targetAcc = app.accounts[targetHandle];
-                        const displayName = targetAcc ? targetAcc.name : targetHandle;
-                        if (!current.contacts.some((c) => c.handle === '@' + targetHandle)) {
-                            current.contacts.push({
-                                id: 'u_' + targetHandle,
-                                name: displayName,
-                                handle: '@' + targetHandle,
-                                bio: targetAcc ? targetAcc.bio : 'Tap to edit profile',
-                                avatarUrl: targetAcc ? targetAcc.avatarUrl : '',
-                                followers: 0,
-                                isFriend: true,
-                                isFollowing: false,
-                            });
-                        }
+                    pendingWrap.querySelectorAll('[data-accept-req]').forEach((btn) => {
+                        btn.onclick = () => {
+                            const targetHandle = btn.dataset.acceptReq;
+                            current.pendingRequests = current.pendingRequests.filter((h) => h !== targetHandle);
+                            const targetAcc = app.accounts[targetHandle];
+                            const displayName = targetAcc ? targetAcc.name : targetHandle;
+                            if (!current.contacts.some((c) => c.handle === '@' + targetHandle)) {
+                                current.contacts.push({
+                                    id: 'u_' + targetHandle,
+                                    name: displayName,
+                                    handle: '@' + targetHandle,
+                                    bio: targetAcc ? targetAcc.bio : 'Tap to edit profile',
+                                    avatarUrl: targetAcc ? targetAcc.avatarUrl : '',
+                                    followers: 0,
+                                    isFriend: true,
+                                    isFollowing: false,
+                                });
+                            }
+                            if (targetAcc) {
+                                targetAcc.sentRequests = targetAcc.sentRequests.filter((h) => h !== current.username);
+                                if (!targetAcc.contacts.some((c) => c.handle === '@' + current.username)) {
+                                    targetAcc.contacts.push({
+                                        id: 'u_' + current.username,
+                                        name: current.name,
+                                        handle: '@' + current.username,
+                                        bio: current.bio,
+                                        avatarUrl: current.avatarUrl,
+                                        followers: 0,
+                                        isFriend: true,
+                                        isFollowing: false,
+                                    });
+                                }
+                                syncAccountToCloud(targetHandle);
+                            }
+                            markLocalWrite();
+                            persistState();
+                            renderFindFriendsFrame();
+                            renderStage();
+                            showToast(`Friends with ${displayName}`);
+                        };
+                    });
+
+                    pendingWrap.querySelectorAll('[data-decline-req]').forEach((btn) => {
+                        btn.onclick = () => {
+                            const targetHandle = btn.dataset.declineReq;
+                            current.pendingRequests = current.pendingRequests.filter((h) => h !== targetHandle);
+                            if (app.accounts[targetHandle]) {
+                                app.accounts[targetHandle].sentRequests = app.accounts[targetHandle].sentRequests.filter((h) => h !== current.username);
+                                syncAccountToCloud(targetHandle);
+                            }
+                            markLocalWrite();
+                            persistState();
+                            renderFindFriendsFrame();
+                            showToast('Request ignored');
+                        };
+                    });
+
+                    friendsWrap.querySelectorAll('[data-chat-friend]').forEach((btn) => {
+                        btn.onclick = () => {
+                            setDrawerOpen($('find-friends-screen'), false);
+                            openChatRoom(btn.dataset.chatFriend);
+                        };
+                    });
+                } finally {
+                    isRenderingFriends = false;
+                }
+            }
                         if (targetAcc) {
                             targetAcc.sentRequests = targetAcc.sentRequests.filter((h) => h !== current.username);
                             if (!targetAcc.contacts.some((c) => c.handle === '@' + current.username)) {
@@ -1617,21 +1673,24 @@
                 if (raw === current.username) return showToast('You cannot add yourself');
 
                 if (cloudEnabled && fbDb && !app.accounts[raw]) {
-                    const snap = await getDoc(doc(fbDb, 'public_chat_users', raw));
-                    if (snap.exists()) {
-                        app.accounts[raw] = { ...makeAccountData(raw, snap.data().name || raw, ''), ...snap.data(), username: raw };
-                    }
+                    try {
+                        const snap = await getDoc(doc(fbDb, 'public_chat_users', raw));
+                        if (snap.exists()) {
+                            app.accounts[raw] = { ...makeAccountData(raw, snap.data().name || raw, ''), ...snap.data(), username: raw };
+                        }
+                    } catch (_) {}
                 }
 
                 if (!app.accounts[raw]) return showToast(`@${raw} does not exist`);
                 if (current.contacts.some((c) => c.handle === '@' + raw)) return showToast('Already in your friends');
-                if (current.sentRequests.includes(raw)) return showToast('Request already sent');
-
-                current.sentRequests.push(raw);
+                if (!current.sentRequests.includes(raw)) {
+                    current.sentRequests.push(raw);
+                }
                 if (!app.accounts[raw].pendingRequests.includes(current.username)) {
                     app.accounts[raw].pendingRequests.push(current.username);
                 }
                 $('friend-handle-input').value = '';
+                markLocalWrite();
                 syncAccountToCloud(raw);
                 persistState();
                 renderFindFriendsFrame();
