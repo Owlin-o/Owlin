@@ -428,8 +428,69 @@
                         </span>
                         <span style="color: var(--text-secondary);">›</span>
                     </button>
+
+                    <button id="open-sub-sync" type="button" class="w-full px-3 py-3.5 rounded-2xl bottom-line-item flex items-center justify-between">
+                        <span class="flex items-center gap-3.5 text-sm font-semibold">
+                            <span class="w-9 h-9 rounded-xl surface-card flex items-center justify-center">
+                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                    <path d="M21 12a9 9 0 0 1-9 9m9-9a9 9 0 0 0-9-9m9 9H3m9 9a9 9 0 0 1-9-9m9 9c1.66 0 3-4.03 3-9s-1.34-9-3-9m0 18c-1.66 0-3-4.03-3-9s1.34-9 3-9"></path>
+                                </svg>
+                            </span>
+                            <span>Cross-Platform Sync</span>
+                        </span>
+                        <span id="sync-status-pill" class="text-[11px] font-bold px-2.5 py-1 rounded-full surface-card">Local</span>
+                    </button>
                 </div>
             </div>
+        </aside>
+
+        <!-- Sub-screen: Cross-Platform Sync (Firebase) -->
+        <aside id="sub-sync" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center gap-3 border-b" style="border-color: var(--border-line);">
+                <button type="button" data-close-sub="sub-sync" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                        <polyline points="15 18 9 12 15 6"></polyline>
+                    </svg>
+                </button>
+                <h3 class="text-xl font-bold">Cross-Platform Sync</h3>
+            </div>
+            <form id="cloud-config-form" class="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 no-scrollbar">
+                <div class="surface-card rounded-2xl p-3.5 space-y-1">
+                    <p class="text-xs font-bold">Sync Status: <span id="sync-detail-status">Local Only</span></p>
+                    <p class="text-[11px]" style="color: var(--text-secondary);">Paste your Firebase Web Config (from console.firebase.google.com → Project settings → Your apps) so accounts, friends, and messages sync across laptop, phone, and any device.</p>
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">API Key</label>
+                    <input id="fb-apiKey" type="text" placeholder="AIzaSy..." class="w-full px-3.5 py-2.5 rounded-2xl text-xs thick-input" />
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Auth Domain</label>
+                    <input id="fb-authDomain" type="text" placeholder="your-app.firebaseapp.com" class="w-full px-3.5 py-2.5 rounded-2xl text-xs thick-input" />
+                </div>
+
+                <div class="space-y-1">
+                    <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Project ID</label>
+                    <input id="fb-projectId" type="text" placeholder="your-app-id" class="w-full px-3.5 py-2.5 rounded-2xl text-xs thick-input" />
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">Storage Bucket</label>
+                        <input id="fb-storageBucket" type="text" placeholder="your-app.appspot.com" class="w-full px-3.5 py-2.5 rounded-2xl text-xs thick-input" />
+                    </div>
+                    <div class="space-y-1">
+                        <label class="block text-[11px] font-bold tracking-wider uppercase" style="color: var(--text-secondary);">App ID</label>
+                        <input id="fb-appId" type="text" placeholder="1:123456:web:abc" class="w-full px-3.5 py-2.5 rounded-2xl text-xs thick-input" />
+                    </div>
+                </div>
+
+                <div class="flex gap-2 pt-1">
+                    <button type="submit" class="flex-1 py-3 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Connect & Sync Now</button>
+                    <button id="btn-clear-cloud-cfg" type="button" class="px-4 py-3 rounded-2xl text-xs font-bold surface-card tap-anim">Disconnect</button>
+                </div>
+            </form>
         </aside>
 
         <!-- Sub-screen: Account -->
@@ -639,56 +700,60 @@
 
         <!-- Find Friends Modal -->
         <div id="friends-modal" class="hidden fixed inset-0 z-50 bg-black/70 flex items-center justify-center p-4">
-            <div class="w-full max-w-sm rounded-3xl p-5 space-y-4 app-shell">
+            <div class="app-shell w-full max-w-sm rounded-3xl p-5 space-y-4 max-h-[82vh] flex flex-col">
                 <div class="flex items-center justify-between">
-                    <h3 class="text-lg font-bold">Find Friends</h3>
+                    <h3 class="text-base font-bold">Find Friends</h3>
                     <button id="close-friends-modal" type="button" class="px-3 py-1.5 rounded-xl text-xs font-bold surface-card tap-anim">Close</button>
                 </div>
-                <form id="add-friend-form" class="flex gap-2">
-                    <input id="friend-handle-input" type="text" required placeholder="@username" class="flex-1 px-3.5 py-2.5 rounded-2xl text-sm thick-input" />
-                    <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Send</button>
+
+                <form id="add-friend-form" class="flex items-center gap-2">
+                    <input id="friend-handle-input" type="text" required placeholder="@username" class="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl text-xs thick-input" />
+                    <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn shrink-0 tap-anim">Add</button>
                 </form>
-                <div id="friends-list-container" class="space-y-3 max-h-64 overflow-y-auto no-scrollbar"></div>
+
+                <div id="friends-list-container" class="flex-1 overflow-y-auto space-y-3 no-scrollbar"></div>
             </div>
         </div>
 
-        <!-- Active Chat / Server Drawer -->
-        <section id="chat-room-drawer" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
-            <div class="px-4 py-3.5 border-b flex items-center justify-between" style="border-color: var(--border-line);">
+        <!-- Chat Room Drawer -->
+        <aside id="chat-room-drawer" class="drawer-panel drawer-closed absolute inset-0 z-40 flex flex-col">
+            <div class="px-5 pt-5 pb-3 flex items-center justify-between border-b" style="border-color: var(--border-line);">
                 <div class="flex items-center gap-3 min-w-0">
-                    <button id="btn-close-room" type="button" class="p-2 rounded-xl surface-card tap-anim" aria-label="Back">
+                    <button id="btn-close-room" type="button" class="p-2 rounded-xl surface-card tap-anim shrink-0" aria-label="Back to chats">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
                             <polyline points="15 18 9 12 15 6"></polyline>
                         </svg>
                     </button>
                     <div class="min-w-0">
-                        <h3 id="room-title" class="font-bold text-sm truncate">Chat</h3>
-                        <p id="room-subtitle" class="text-[11px] truncate" style="color: var(--text-secondary);"></p>
+                        <h3 id="room-title" class="text-base font-bold truncate">Chat</h3>
+                        <p id="room-subtitle" class="text-xs truncate" style="color: var(--text-secondary);"></p>
                     </div>
                 </div>
             </div>
 
-            <div id="room-messages" class="flex-1 overflow-y-auto px-4 py-4 space-y-3 no-scrollbar"></div>
+            <div id="room-messages" class="flex-1 overflow-y-auto px-5 py-4 space-y-3 no-scrollbar"></div>
 
-            <form id="room-message-form" class="p-3 border-t flex items-center gap-2" style="border-color: var(--border-line);">
-                <input id="room-message-input" type="text" required placeholder="Type a message..." class="flex-1 px-4 py-2.5 rounded-2xl text-sm thick-input" />
-                <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn tap-anim">Send</button>
+            <form id="room-message-form" class="p-3.5 border-t flex items-center gap-2" style="border-color: var(--border-line); background-color: var(--bg-surface);">
+                <input id="room-message-input" type="text" required placeholder="Type a message..." class="flex-1 min-w-0 px-4 py-2.5 rounded-2xl text-sm thick-input" />
+                <button type="submit" class="px-4 py-2.5 rounded-2xl text-xs font-bold white-pill-btn shrink-0 tap-anim">Send</button>
             </form>
-        </section>
+        </aside>
 
         <!-- Toast Notification -->
-        <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl text-xs font-bold white-pill-btn opacity-0 transition-opacity duration-200"></div>
+        <div id="toast" class="pointer-events-none fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full text-xs font-bold opacity-0 transition-opacity duration-200 white-pill-btn"></div>
     </div>
 
     <script type="module">
-        import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
-        import { getAuth, signInAnonymously, signInWithCustomToken } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
-        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        const STORAGE_KEY = 'owlin_chat_app_state_v2';
+        const STORAGE_KEY = 'owlin_chat_app_state_v3';
+        const RESET_MARKER_KEY = 'owlin_fresh_reset_v3_done';
+        const CLOUD_CFG_STORAGE_KEY = 'owlin_firebase_web_cfg_v1';
         const appId = typeof __app_id !== 'undefined' && __app_id ? String(__app_id) : 'owlin-live-app';
 
-        // Optional custom Firebase config; falls back to global __firebase_config or safe local/cloud sync
+        // Paste Firebase Web Config here if you want it hard-baked for every device
         const MANUAL_FIREBASE_CONFIG = null;
 
         let cloudDb = null;
@@ -696,10 +761,27 @@
         let cloudUnsub = null;
         let lastCloudWriteTs = 0;
 
+        function loadSavedCloudConfig() {
+            try {
+                if (window.localStorage) {
+                    const raw = window.localStorage.getItem(CLOUD_CFG_STORAGE_KEY);
+                    if (raw) {
+                        const parsed = JSON.parse(raw);
+                        if (parsed && parsed.apiKey && parsed.projectId) return parsed;
+                    }
+                }
+            } catch (e) {
+                // Ignore storage errors
+            }
+            return null;
+        }
+
         function resolveFirebaseConfig() {
             if (MANUAL_FIREBASE_CONFIG && typeof MANUAL_FIREBASE_CONFIG === 'object' && MANUAL_FIREBASE_CONFIG.apiKey) {
                 return MANUAL_FIREBASE_CONFIG;
             }
+            const saved = loadSavedCloudConfig();
+            if (saved && saved.apiKey) return saved;
             try {
                 if (typeof __firebase_config !== 'undefined' && __firebase_config) {
                     const parsed = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
@@ -709,6 +791,24 @@
                 // Ignore parse error
             }
             return null;
+        }
+
+        function updateSyncStatusUI() {
+            const pill = $('sync-status-pill');
+            const detail = $('sync-detail-status');
+            const label = cloudReady ? 'Synced' : (resolveFirebaseConfig() ? 'Connecting...' : 'Local');
+            if (pill) pill.textContent = label;
+            if (detail) detail.textContent = cloudReady ? 'Connected to Cloud (All Devices)' : (resolveFirebaseConfig() ? 'Configured (Connecting)' : 'Local Only (Add Firebase config to sync across devices)');
+        }
+
+        function populateCloudForm() {
+            const cfg = resolveFirebaseConfig() || {};
+            if ($('fb-apiKey')) $('fb-apiKey').value = cfg.apiKey || '';
+            if ($('fb-authDomain')) $('fb-authDomain').value = cfg.authDomain || '';
+            if ($('fb-projectId')) $('fb-projectId').value = cfg.projectId || '';
+            if ($('fb-storageBucket')) $('fb-storageBucket').value = cfg.storageBucket || '';
+            if ($('fb-appId')) $('fb-appId').value = cfg.appId || '';
+            updateSyncStatusUI();
         }
 
         const defaultState = () => ({
@@ -754,6 +854,19 @@
         function loadState() {
             const base = defaultState();
             try {
+                // One-time clean slate restart so everyone creates a fresh new account
+                try {
+                    if (window.localStorage && !window.localStorage.getItem(RESET_MARKER_KEY)) {
+                        ['owlin_chat_app_state', 'owlin_chat_app_state_v1', 'owlin_chat_app_state_v2'].forEach((oldKey) => {
+                            window.localStorage.removeItem(oldKey);
+                        });
+                        window.localStorage.setItem(RESET_MARKER_KEY, '1');
+                        return base;
+                    }
+                } catch (resetErr) {
+                    // Ignore storage restrictions
+                }
+
                 let raw = null;
                 try {
                     raw = window.localStorage ? window.localStorage.getItem(STORAGE_KEY) : null;
@@ -1023,6 +1136,36 @@
             el.classList.toggle('drawer-closed', !open);
         }
 
+        function closeAllDrawers() {
+            [
+                'settings-screen',
+                'sub-sync',
+                'sub-account',
+                'sub-chat',
+                'sub-security',
+                'sub-privacy',
+                'sub-server',
+                'chat-room-drawer'
+            ].forEach((id) => setDrawerOpen($(id), false));
+            if ($('friends-modal')) {
+                $('friends-modal').classList.add('hidden');
+            }
+        }
+
+        function goToAuthScreen(mode = 'signin') {
+            app.isSignedIn = false;
+            app.activeUser = null;
+            app.activeRoomId = null;
+            closeAllDrawers();
+            if ($('auth-username')) $('auth-username').value = '';
+            if ($('auth-password')) $('auth-password').value = '';
+            if ($('auth-display-name')) $('auth-display-name').value = '';
+            if ($('auth-error')) $('auth-error').classList.add('hidden');
+            setAuthMode(mode);
+            persistState();
+            syncAuthGate();
+        }
+
         function syncAuthGate() {
             const gate = $('auth-gate');
             const me = getMe();
@@ -1030,7 +1173,9 @@
             if (me && !app.isSignedIn) {
                 app.isSignedIn = true;
             }
-            gate.classList.toggle('hidden', signedIn);
+            if (gate) {
+                gate.classList.toggle('hidden', signedIn);
+            }
             updateFriendsBadge();
             if (signedIn) {
                 syncSettingsProfile();
@@ -1386,55 +1531,136 @@
         };
 
         // Theme & navigation listeners
-        $('auth-theme-btn').onclick = () => {
-            app.darkMode = !app.darkMode;
-            applyTheme();
-        };
+        if ($('auth-theme-btn')) {
+            $('auth-theme-btn').onclick = () => {
+                app.darkMode = !app.darkMode;
+                applyTheme();
+            };
+        }
 
-        $('btn-theme').onclick = () => {
-            app.darkMode = !app.darkMode;
-            applyTheme();
-        };
+        if ($('btn-theme')) {
+            $('btn-theme').onclick = () => {
+                app.darkMode = !app.darkMode;
+                applyTheme();
+            };
+        }
 
-        $('btn-settings').onclick = () => {
-            syncSettingsProfile();
-            setDrawerOpen($('settings-screen'), true);
-        };
+        if ($('btn-settings')) {
+            $('btn-settings').onclick = () => {
+                syncSettingsProfile();
+                setDrawerOpen($('settings-screen'), true);
+            };
+        }
 
-        $('btn-back-settings').onclick = () => setDrawerOpen($('settings-screen'), false);
+        if ($('btn-back-settings')) {
+            $('btn-back-settings').onclick = () => setDrawerOpen($('settings-screen'), false);
+        }
 
-        $('btn-switch-account').onclick = () => {
-            app.isSignedIn = false;
-            setDrawerOpen($('settings-screen'), false);
-            setDrawerOpen($('sub-account'), false);
-            setDrawerOpen($('sub-chat'), false);
-            setDrawerOpen($('sub-security'), false);
-            setDrawerOpen($('sub-privacy'), false);
-            setDrawerOpen($('sub-server'), false);
-            setDrawerOpen($('chat-room-drawer'), false);
-            setAuthMode('signin');
-            persistState();
-            syncAuthGate();
-        };
-
-        $('btn-share-thought').onclick = () => {
-            setDrawerOpen($('settings-screen'), true);
-            setDrawerOpen($('sub-account'), true);
-            $('acc-bio-input').focus();
-        };
-
-        // Sub-drawers open/close
-        $('open-sub-account').onclick = () => { syncSettingsProfile(); setDrawerOpen($('sub-account'), true); };
-        $('open-sub-chat').onclick = () => { applyChatAppearance(); setDrawerOpen($('sub-chat'), true); };
-        $('open-sub-security').onclick = () => setDrawerOpen($('sub-security'), true);
-        $('open-sub-privacy').onclick = () => { syncSettingsProfile(); setDrawerOpen($('sub-privacy'), true); };
-        $('open-sub-server').onclick = () => setDrawerOpen($('sub-server'), true);
-
+        // Delegate all [data-close-sub] "<" back buttons so every sub-screen always closes reliably
         document.querySelectorAll('[data-close-sub]').forEach((btn) => {
-            btn.onclick = () => setDrawerOpen($(btn.dataset.closeSub), false);
+            btn.onclick = (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                const targetId = btn.getAttribute('data-close-sub');
+                setDrawerOpen($(targetId), false);
+            };
         });
 
-        // Account avatar & profile save
+        // Also allow clicking any "<" back button inside a drawer as a fallback
+        document.querySelectorAll('aside svg polyline[points="15 18 9 12 15 6"]').forEach((poly) => {
+            const backBtn = poly.closest('button');
+            if (!backBtn) return;
+            backBtn.addEventListener('click', () => {
+                if (backBtn.id === 'btn-back-settings') {
+                    setDrawerOpen($('settings-screen'), false);
+                    return;
+                }
+                if (backBtn.id === 'btn-close-room') {
+                    setDrawerOpen($('chat-room-drawer'), false);
+                    return;
+                }
+                const subId = backBtn.getAttribute('data-close-sub');
+                if (subId) {
+                    setDrawerOpen($(subId), false);
+                    return;
+                }
+                const parentAside = backBtn.closest('aside');
+                if (parentAside) {
+                    setDrawerOpen(parentAside, false);
+                }
+            });
+        });
+
+        if ($('btn-switch-account')) {
+            $('btn-switch-account').onclick = () => goToAuthScreen('signin');
+        }
+
+        if ($('btn-share-thought')) {
+            $('btn-share-thought').onclick = () => {
+                setDrawerOpen($('settings-screen'), true);
+                setDrawerOpen($('sub-account'), true);
+                if ($('acc-bio-input')) $('acc-bio-input').focus();
+            };
+        }
+        if ($('btn-logout')) {
+            $('btn-logout').onclick = () => goToAuthScreen('signin');
+        }
+        if ($('btn-logout-device')) {
+            $('btn-logout-device').onclick = () => goToAuthScreen('signin');
+        }
+        if ($('btn-add-account')) {
+            $('btn-add-account').onclick = () => goToAuthScreen('signup');
+        }
+
+        $('cloud-config-form').onsubmit = async (e) => {
+            e.preventDefault();
+            const cfg = {
+                apiKey: ($('fb-apiKey').value || '').trim(),
+                authDomain: ($('fb-authDomain').value || '').trim(),
+                projectId: ($('fb-projectId').value || '').trim(),
+                storageBucket: ($('fb-storageBucket').value || '').trim(),
+                appId: ($('fb-appId').value || '').trim()
+            };
+            try {
+                if (window.localStorage) {
+                    if (cfg.apiKey && cfg.projectId) {
+                        window.localStorage.setItem(CLOUD_CFG_STORAGE_KEY, JSON.stringify(cfg));
+                    } else {
+                        window.localStorage.removeItem(CLOUD_CFG_STORAGE_KEY);
+                    }
+                }
+            } catch (err) {
+                // Ignore storage errors
+            }
+            cloudReady = false;
+            updateSyncStatusUI();
+            await initCrossDeviceSync();
+            if (cloudReady) {
+                await syncToCloud();
+                showToast('Cross-platform sync connected');
+            } else {
+                showToast('Saved config — check Firebase rules/keys');
+            }
+        };
+
+        $('btn-clear-cloud-cfg').onclick = () => {
+            try {
+                if (window.localStorage) {
+                    window.localStorage.removeItem(CLOUD_CFG_STORAGE_KEY);
+                }
+            } catch (err) {
+                // Ignore
+            }
+            if (cloudUnsub) {
+                cloudUnsub();
+                cloudUnsub = null;
+            }
+            cloudDb = null;
+            cloudReady = false;
+            populateCloudForm();
+            showToast('Cloud sync disconnected');
+        };
+
         $('acc-avatar-picker').onclick = () => $('acc-avatar-file').click();
         $('acc-avatar-file').onchange = (e) => {
             const file = e.target.files?.[0];
@@ -1443,11 +1669,12 @@
             reader.onload = () => {
                 const me = getMe();
                 const dataUrl = String(reader.result);
-                app.avatarUrl = dataUrl;
                 if (me) me.avatarUrl = dataUrl;
+                app.avatarUrl = dataUrl;
                 persistState();
                 syncSettingsProfile();
-                showToast('Avatar updated');
+                renderStage();
+                showToast('Profile picture updated');
             };
             reader.readAsDataURL(file);
         };
@@ -1648,36 +1875,68 @@
         $('search-input').oninput = () => renderStage();
 
         // Chat Room messaging
-        $('btn-close-room').onclick = () => setDrawerOpen($('chat-room-drawer'), false);
+        if ($('btn-close-room')) {
+            $('btn-close-room').onclick = () => setDrawerOpen($('chat-room-drawer'), false);
+        }
 
-        $('room-message-form').onsubmit = (e) => {
-            e.preventDefault();
-            const me = getMe();
-            const roomId = app.activeRoomId;
-            const text = $('room-message-input').value.trim();
-            if (!me || !roomId || !text) return;
+        if ($('open-sub-account')) {
+            $('open-sub-account').onclick = () => {
+                syncSettingsProfile();
+                setDrawerOpen($('sub-account'), true);
+            };
+        }
 
-            if (roomId.startsWith('dm__')) {
-                const parts = roomId.replace(/^dm__/, '').split('__');
-                const otherUser = parts.find((u) => u && u !== me.username);
-                if (otherUser && !(me.friends || []).includes(otherUser)) {
-                    showToast('Accept friend request before sending DMs');
-                    return;
-                }
-            }
+        if ($('open-sub-chat')) {
+            $('open-sub-chat').onclick = () => {
+                applyChatAppearance();
+                setDrawerOpen($('sub-chat'), true);
+            };
+        }
 
-            app.chats[roomId] = app.chats[roomId] || [];
-            app.chats[roomId].push({
-                sender: me.username,
-                senderName: me.displayName || me.username,
-                text,
-                ts: Date.now()
-            });
-            $('room-message-input').value = '';
-            persistState();
-            renderMessagesFeed();
-            renderStage();
-        };
+        if ($('open-sub-security')) {
+            $('open-sub-security').onclick = () => setDrawerOpen($('sub-security'), true);
+        }
+
+        if ($('open-sub-privacy')) {
+            $('open-sub-privacy').onclick = () => {
+                syncSettingsProfile();
+                setDrawerOpen($('sub-privacy'), true);
+            };
+        }
+
+        if ($('open-sub-server')) {
+            $('open-sub-server').onclick = () => setDrawerOpen($('sub-server'), true);
+        }
+
+        if ($('open-sub-sync')) {
+            $('open-sub-sync').onclick = () => {
+                populateCloudForm();
+                setDrawerOpen($('sub-sync'), true);
+            };
+        }
+
+        if ($('room-message-form')) {
+            $('room-message-form').onsubmit = (e) => {
+                e.preventDefault();
+                const me = getMe();
+                const roomId = app.activeRoomId;
+                const input = $('room-message-input');
+                const text = input ? input.value.trim() : '';
+                if (!me || !roomId || !text) return;
+
+                app.chats[roomId] = app.chats[roomId] || [];
+                app.chats[roomId].push({
+                    sender: me.username,
+                    senderName: me.displayName || me.username,
+                    text,
+                    ts: Date.now()
+                });
+                if (input) input.value = '';
+                persistState();
+                renderMessagesFeed();
+                renderStage();
+            };
+        }
 
         async function initCrossDeviceSync() {
             const cfg = resolveFirebaseConfig();
@@ -1692,6 +1951,7 @@
                 }
                 cloudDb = getFirestore(fbApp);
                 cloudReady = true;
+                updateSyncStatusUI();
 
                 const sharedDocRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'owlin_shared_state');
                 const initialSnap = await getDoc(sharedDocRef);
@@ -1711,6 +1971,7 @@
                 });
             } catch (err) {
                 cloudReady = false;
+                updateSyncStatusUI();
             }
         }
 
@@ -1719,6 +1980,7 @@
         applyChatAppearance();
         setAuthMode(app.authMode || 'signin');
         syncAuthGate();
+        updateSyncStatusUI();
         initCrossDeviceSync();
     </script>
 </body>
