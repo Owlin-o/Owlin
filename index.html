@@ -718,24 +718,25 @@
            Firebase
         ========================================================= */
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-        import { getFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+        import { initializeFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
         // ⚠️ REPLACE these with your real Firebase config values.
-        const firebaseConfig = {
-            apiKey: "AIzaSyD-YourActualApiKeyHere",
-            authDomain: "owlin-chat.firebaseapp.com",
-            projectId: "owlin-chat",
-            storageBucket: "owlin-chat.firebasestorage.app",
-            messagingSenderId: "123456789012",
-            appId: "1:123456789012:web:abcdef123456"
-        };
+ const firebaseConfig = {
+  apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
+  authDomain: "owlin-1e103.firebaseapp.com",
+  projectId: "owlin-1e103",
+  storageBucket: "owlin-1e103.firebasestorage.app",
+  messagingSenderId: "820630752084",
+  appId: "1:820630752084:web:2ea5a75dbc76af84a2d6c1",
+  measurementId: "G-MYDB5C9LLE"
+};
 
         let app = null;
         let db = null;
         let firebaseReady = false;
         try {
             app = initializeApp(firebaseConfig);
-            db = getFirestore(app);
+           db = initializeFirestore(app, { experimentalForceLongPolling: true });
             firebaseReady = true;
         } catch (e) {
             console.error('Firebase init failed:', e);
