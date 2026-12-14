@@ -29,8 +29,6 @@
         .ripple-circle { position:absolute; border-radius:9999px; pointer-events:none; animation: rippleExpand .45s ease-out forwards; }
         .no-scrollbar::-webkit-scrollbar { display:none; }
         .no-scrollbar { -ms-overflow-style:none; scrollbar-width:none; }
-        .group-card-shadow { box-shadow: 0 4px 16px -4px rgba(0,0,0,0.06); }
-        .dark .group-card-shadow { box-shadow: 0 4px 16px -4px rgba(0,0,0,0.6); }
     </style>
 </head>
 <body class="bg-white dark:bg-black min-h-screen w-full font-sans antialiased transition-colors duration-300 selection:bg-blue-200 dark:selection:bg-blue-900 text-zinc-900 dark:text-white">
@@ -89,7 +87,7 @@
                 <button type="submit" class="btn-press h-11 rounded-xl bg-[#007aff] text-white text-[14px] font-semibold mt-1 shadow-sm">Create account</button>
             </form>
         </div>
-        <p class="text-center text-[11px] text-zinc-400 dark:text-zinc-500 mt-6">Accounts, groups, and chats sync via Firebase Firestore.</p>
+        <p class="text-center text-[11px] text-zinc-400 dark:text-zinc-500 mt-6">Fresh database started — accounts, groups, and chats sync via Firebase Firestore.</p>
     </div>
 
     <!-- ================= MAIN SCREEN ================= -->
@@ -98,7 +96,6 @@
         <div class="flex flex-col shrink-0 z-10">
             <header class="px-4 pt-4 pb-2 flex items-center justify-between gap-2 shrink-0">
                 <div class="flex items-center gap-2">
-                    <!-- Add/Remove Friends icon replacing Groupify -->
                     <button id="headerFriendActionBtn" type="button" class="btn-press w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#007aff]" title="Add or Remove Friends">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/>
@@ -110,7 +107,6 @@
                 </div>
 
                 <div class="flex items-center gap-2">
-                    <!-- Friend Requests Ping bell -->
                     <button id="headerPingBtn" type="button" class="btn-press relative w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white" title="Friend Requests">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
@@ -134,7 +130,6 @@
             </header>
         </div>
 
-        <!-- Filter pills for Chats -->
         <div id="chatsTopExtras" class="px-4 pb-2 shrink-0 select-none hidden">
             <div class="flex items-center gap-2">
                 <button type="button" data-filter="all" class="filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white dark:text-black">All</button>
@@ -156,15 +151,15 @@
                 </div>
             </div>
 
-            <!-- COMMUNITY TAB (Empty by default; only created groups) -->
-            <div id="chatRoomsTabContainer" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-[#0a0a0a] rounded-t-3xl border-t border-black/5 dark:border-white/10">
-                <div class="px-4 pt-4 pb-2">
+            <!-- COMMUNITY TAB (compact chat-like list) -->
+            <div id="chatRoomsTabContainer" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-black">
+                <div class="px-4 pt-2 pb-2">
                     <div class="relative">
                         <input id="roomsSearchInput" type="text" placeholder="Search communities..." class="w-full h-10 pl-9 pr-3 rounded-xl bg-black/5 dark:bg-white/10 border border-transparent text-[13px] text-zinc-950 dark:text-white placeholder-zinc-400 focus:outline-none">
                         <svg class="absolute left-3 top-3 w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
                 </div>
-                <div id="chatRoomsGrid" class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 pb-24 grid grid-cols-2 gap-3.5 content-start"></div>
+                <div id="chatRoomsGrid" class="flex-1 min-h-0 overflow-y-auto no-scrollbar py-1 flex flex-col"></div>
             </div>
 
             <!-- FRIENDS TAB -->
@@ -174,7 +169,6 @@
                         <input id="exploreSearchInput" type="text" placeholder="Search friends or people..." class="w-full h-10 pl-9 pr-3 rounded-xl bg-black/5 dark:bg-white/10 border border-transparent text-[13px] text-zinc-950 dark:text-white placeholder-zinc-400 focus:outline-none">
                         <svg class="absolute left-3 top-3 w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                     </div>
-                    <!-- Add/Remove Friends Icon Button in Friends place -->
                     <button id="friendsAddRemoveIconBtn" type="button" class="btn-press w-10 h-10 rounded-full bg-[#007aff] text-white flex items-center justify-center shrink-0 shadow-sm" title="Add Friends">
                         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/>
@@ -204,7 +198,6 @@
             </div>
         </main>
 
-        <!-- New DM FAB (only Chats tab) -->
         <button id="newChatFab" type="button" class="btn-press absolute bottom-20 right-5 w-12 h-12 rounded-full bg-[#007aff] text-white shadow-lg flex items-center justify-center z-20" aria-label="New chat">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
         </button>
@@ -326,7 +319,7 @@
         </div>
     </div>
 
-    <!-- Group Add Friends Modal (inside created group) -->
+    <!-- Group Add Friends Modal -->
     <div id="groupAddFriendsModal" class="hidden absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-5">
         <div class="w-full max-w-[330px] rounded-3xl bg-white dark:bg-[#151518] p-4 shadow-2xl border border-black/10 dark:border-white/10 text-zinc-900 dark:text-white">
             <div class="flex items-center justify-between mb-3">
@@ -381,7 +374,6 @@
 
     <!-- ================= CHAT ROOM SCREEN ================= -->
     <div id="chatRoomScreen" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden relative bg-white dark:bg-black">
-
         <header class="px-3.5 pt-3 pb-2.5 bg-white dark:bg-black flex items-center justify-between gap-2 shrink-0 z-20 border-b border-black/[0.05] dark:border-white/10">
             <div class="flex items-center gap-2 min-w-0">
                 <button id="backFromChatBtn" type="button" class="btn-press w-9 h-9 rounded-full flex items-center justify-center text-zinc-900 dark:text-white shrink-0" aria-label="Back">
@@ -394,7 +386,6 @@
             </div>
 
             <div class="flex items-center gap-2 shrink-0">
-                <!-- Add Friends to Group button (visible only in groups) -->
                 <button id="chatRoomAddFriendsBtn" type="button" class="hidden btn-press h-9 px-3 rounded-full bg-[#007aff] text-white text-[12px] font-semibold items-center gap-1.5 shadow-xs">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/>
@@ -412,7 +403,6 @@
 
         <div id="messagesList" class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 py-4 flex flex-col gap-3.5 bg-[#f8f8fc] dark:bg-black rounded-t-3xl"></div>
 
-        <!-- Reaction Picker -->
         <div id="reactionPicker" class="hidden absolute z-30 bg-white dark:bg-[#1c1c1e] rounded-full shadow-xl border border-black/10 dark:border-white/15 px-3 py-1.5 flex items-center gap-3.5 text-[20px]">
             <button type="button" data-react="👍" class="btn-press">👍</button>
             <button type="button" data-react="👎" class="btn-press">👎</button>
@@ -554,6 +544,12 @@
 
                 <div id="subSecurityView" class="hidden flex flex-col gap-3">
                     <button id="secLogoutBtn" type="button" class="btn-press w-full px-4 py-3 text-left text-red-500 text-[14px] font-semibold rounded-xl border border-red-500/20 bg-red-500/5">Log out</button>
+                    <div class="p-3.5 rounded-xl border border-red-500/20 bg-red-500/5 flex flex-col gap-2 mt-2">
+                        <div class="text-[13.5px] font-semibold text-red-500">Delete Account</div>
+                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Confirm your password to permanently delete your account, texts, and conversations.</div>
+                        <input id="deleteAccPasswordInput" type="password" placeholder="Confirm your password" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-white/[0.06] text-[13px] focus:outline-none">
+                        <button id="deleteAccountBtn" type="button" class="btn-press w-full h-10 rounded-xl bg-red-600 text-white text-xs font-bold">Delete My Account</button>
+                    </div>
                     <div id="addedAccountsList" class="flex flex-col gap-1.5 mt-1"></div>
                 </div>
 
@@ -578,7 +574,7 @@
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { initializeFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const firebaseConfig = {
     apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
@@ -598,6 +594,23 @@ try {
 } catch (e) { console.error('Firebase init failed:', e); }
 
 const SESSION_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
+
+/* NEW COLLECTION NAMES — fresh database view */
+const COL_ACCOUNTS = 'accounts_v2';
+const COL_USERDATA = 'userdata_v2';
+const COL_CONV = 'conversations_v2';
+
+/* NEW LOCAL STORAGE KEYS — fresh local view */
+const SESSION_KEY = 'chatbox_session_v2';
+const ACCOUNTS_CACHE_KEY = 'chatbox_accounts_cache_v2';
+const ADDED_ACCOUNTS_KEY = 'chatbox_added_accounts_v2';
+
+/* Remove old cached keys so app starts completely new */
+try {
+    localStorage.removeItem('chatbox_session_v1');
+    localStorage.removeItem('chatbox_accounts_cache_v2');
+    localStorage.removeItem('chatbox_added_accounts_v1');
+} catch(e){}
 
 /* ===== Helpers ===== */
 const $ = (id) => document.getElementById(id);
@@ -640,9 +653,6 @@ document.addEventListener('click', (e) => {
 });
 
 /* ===== Caches ===== */
-const SESSION_KEY = 'chatbox_session_v1';
-const ACCOUNTS_CACHE_KEY = 'chatbox_accounts_cache_v2';
-const ADDED_ACCOUNTS_KEY = 'chatbox_added_accounts_v1';
 let _accountsCache = [], _userDataCache = {}, _currentUserUnsub = null, _sharedConvUnsub = null, _saveTimer = null;
 
 function setFirebaseStatus(ok, msg) {
@@ -652,13 +662,13 @@ function setFirebaseStatus(ok, msg) {
 }
 async function loadAccountsFromFirestore() {
     if (!firebaseReady) return;
-    const snap = await getDocs(collection(db, 'accounts'));
+    const snap = await getDocs(collection(db, COL_ACCOUNTS));
     _accountsCache = snap.docs.map(d => d.data());
     try { localStorage.setItem(ACCOUNTS_CACHE_KEY, JSON.stringify(_accountsCache)); } catch(e){}
 }
 async function fetchUserDataFromFirestore(username) {
     if (!firebaseReady) return _userDataCache[username.toLowerCase()] || null;
-    const snap = await getDoc(doc(db, 'userdata', username.toLowerCase()));
+    const snap = await getDoc(doc(db, COL_USERDATA, username.toLowerCase()));
     if (!snap.exists()) return null;
     const data = snap.data();
     _userDataCache[username.toLowerCase()] = data;
@@ -666,7 +676,7 @@ async function fetchUserDataFromFirestore(username) {
 }
 async function fetchAccountFromFirestore(username) {
     if (!firebaseReady) return findAccountCached(username);
-    const snap = await getDoc(doc(db, 'accounts', username.toLowerCase()));
+    const snap = await getDoc(doc(db, COL_ACCOUNTS, username.toLowerCase()));
     if (!snap.exists()) return null;
     const acc = snap.data();
     const idx = _accountsCache.findIndex(a => a.username.toLowerCase() === username.toLowerCase());
@@ -677,7 +687,7 @@ async function writeUserDataToFirestore(username, blob) {
     if (!firebaseReady) { _userDataCache[username.toLowerCase()] = blob; return; }
     const payload = Object.assign({}, blob, { createdServers: [], _writer: SESSION_ID, _updatedAt: Date.now() });
     _userDataCache[username.toLowerCase()] = payload;
-    await setDoc(doc(db, 'userdata', username.toLowerCase()), payload);
+    await setDoc(doc(db, COL_USERDATA, username.toLowerCase()), payload);
 }
 function findAccountCached(u) {
     const k = String(u || '').trim().toLowerCase();
@@ -740,7 +750,6 @@ let activeConversationId = null, currentFilter = 'all', activeTab = 'communities
 const convMessages = {}, sharedConvUnsubs = new Map(), seenMsgIds = new Set();
 let selectedReactionMsgId = null;
 
-// Group creation state
 let selectedGroupEmoji = '';
 let selectedGroupKindName = '';
 let selectedGroupFriends = new Set();
@@ -829,7 +838,7 @@ function toggleFollow(target) {
 }
 window.toggleFollow = toggleFollow;
 
-/* ===== Friend Requests (Approval required) ===== */
+/* ===== Friend Requests ===== */
 async function sendFriendRequest(targetUsername) {
     if (!currentUser) return;
     const target = String(targetUsername || '').trim();
@@ -1131,7 +1140,6 @@ function syncProfileSettingsUI() {
     syncChatFontButtons();
     if (messagesList) messagesList.style.fontFamily = userSettings.chatFont || 'Inter, sans-serif';
 
-    // Friend request ping badges
     const pending = (userSettings.friendRequestsReceived || []).length;
     ['requestsBadge', 'headerPingBadge', 'navFriendsBadge'].forEach(id => {
         const b = $(id);
@@ -1211,13 +1219,13 @@ signupForm.addEventListener('submit', async (e) => {
     try {
         if (!firebaseReady) { fail('Not connected to Firebase'); return; }
         const usernameLower = username.toLowerCase();
-        const existing = await getDoc(doc(db, 'accounts', usernameLower));
+        const existing = await getDoc(doc(db, COL_ACCOUNTS, usernameLower));
         if (existing.exists()) { fail('That username is already taken'); return; }
         const passwordHash = await hashPassword(password);
         const accountDoc = { username, displayName, passwordHash, createdAt: Date.now() };
-        await setDoc(doc(db, 'accounts', usernameLower), accountDoc);
+        await setDoc(doc(db, COL_ACCOUNTS, usernameLower), accountDoc);
         const initialBlob = { settings: defaultSettings(username, displayName), conversations: [], createdServers: [], _writer: SESSION_ID, _updatedAt: Date.now() };
-        await setDoc(doc(db, 'userdata', usernameLower), initialBlob);
+        await setDoc(doc(db, COL_USERDATA, usernameLower), initialBlob);
         _accountsCache.push(accountDoc);
         _userDataCache[usernameLower] = initialBlob;
         signupForm.reset();
@@ -1276,7 +1284,6 @@ async function signInUser(account) {
     if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
     if (!Array.isArray(userSettings.friendRequestsReceived)) userSettings.friendRequestsReceived = [];
 
-    // Delete/ignore servers completely; only keep group/DM conversations
     conversations = (userBlob.conversations || []).filter(c => c && !String(c.id || '').startsWith('server_'));
     activeConversationId = null; currentFilter = 'all';
 
@@ -1301,13 +1308,13 @@ async function signInUser(account) {
     attachRealtimeSync();
 }
 
-/* ===== LIVE shared conversation listener (DM + Groups sync) ===== */
+/* ===== LIVE shared conversation listener ===== */
 function startSharedConversationListener() {
     if (!currentUser || !firebaseReady) return;
     if (_sharedConvUnsub) return;
     const myKey = currentUser.username.toLowerCase();
     try {
-        const q = query(collection(db, 'conversations'), where('participants', 'array-contains', myKey));
+        const q = query(collection(db, COL_CONV), where('participants', 'array-contains', myKey));
         _sharedConvUnsub = onSnapshot(q, (snap) => {
             let anyChange = false;
             snap.forEach(d => {
@@ -1329,7 +1336,6 @@ function startSharedConversationListener() {
                     const isGroup = !!data.isGroup || participants.length > 2 || String(convId).startsWith('group_');
                     const peerKey = !isGroup ? participants.find(p => p && p !== myKey) : '';
                     const peerAcc = peerKey ? findAccount(peerKey) : null;
-                    // For DM, only discover if friend
                     if (!isGroup && peerAcc && !isFriendUsername(peerAcc.username)) return;
                     conversations.push({
                         id: convId,
@@ -1361,7 +1367,7 @@ function attachRealtimeSync() {
     if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
     if (!currentUser || !firebaseReady) return;
     const key = currentUser.username.toLowerCase();
-    _currentUserUnsub = onSnapshot(doc(db, 'userdata', key), (snap) => {
+    _currentUserUnsub = onSnapshot(doc(db, COL_USERDATA, key), (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
         if (data._writer === SESSION_ID) return;
@@ -1403,7 +1409,7 @@ function subscribeConversation(convId) {
     if (!firebaseReady || !convId) return;
     if (sharedConvUnsubs.has(convId)) return;
     let first = true;
-    const unsub = onSnapshot(doc(db, 'conversations', convId), (snap) => {
+    const unsub = onSnapshot(doc(db, COL_CONV, convId), (snap) => {
         if (!snap.exists()) return;
         const data = snap.data();
         const msgs = Array.isArray(data.messages) ? data.messages : [];
@@ -1440,7 +1446,7 @@ function subscribeConversation(convId) {
 async function ensureSharedConversation(convId, participants) {
     if (!firebaseReady) return;
     try {
-        const ref = doc(db, 'conversations', convId);
+        const ref = doc(db, COL_CONV, convId);
         const snap = await getDoc(ref);
         const cleanP = (participants || []).map(p => String(p || '').toLowerCase()).filter(Boolean);
         if (!snap.exists()) {
@@ -1473,7 +1479,7 @@ async function writeSharedMessages(conv, msgs) {
             payload.groupName = conv.groupName || 'Group Chat';
             payload.groupIcon = conv.groupIcon || '👥';
         }
-        await setDoc(doc(db, 'conversations', conv.id), payload, { merge: true });
+        await setDoc(doc(db, COL_CONV, conv.id), payload, { merge: true });
     } catch(e) {
         console.warn('Shared write failed:', e);
         showToast('Could not sync message');
@@ -1581,7 +1587,7 @@ function renderProfileModal(username) {
 }
 $('profileModalShareBtn').addEventListener('click', () => showToast('Profile link copied!'));
 
-/* ===== Friends Tab (Friends / Requests / Find People) ===== */
+/* ===== Friends Tab ===== */
 function setSocialTab(tab) {
     activeSocialTab = tab;
     const tabs = { friends: tabFriends, requests: tabRequests, find: tabFindPeople };
@@ -1692,7 +1698,6 @@ function renderExploreList() {
             }
         }
     } else {
-        // Find People
         const allOthers = _accountsCache.filter(a => a.username.toLowerCase() !== myKey);
         if (allOthers.length === 0) {
             html = '<div class="text-center text-xs text-zinc-500 py-10">No other registered users found yet.</div>';
@@ -1760,7 +1765,7 @@ exploreListContainer.addEventListener('click', (e) => {
     if (prof) { openProfile(prof.getAttribute('data-open-profile')); return; }
 });
 
-/* ===== Community Grid (Empty until groups created) ===== */
+/* ===== Community Grid — COMPACT CHAT-LIKE LIST ===== */
 function renderChatRoomsGrid() {
     if (!chatRoomsGrid) return;
     const search = ($('roomsSearchInput') ? $('roomsSearchInput').value.trim().toLowerCase() : '');
@@ -1773,13 +1778,14 @@ function renderChatRoomsGrid() {
             convId: g.id,
             emoji: g.groupIcon || '👥',
             name: g.groupName || 'Group Chat',
-            members: (g.participants || []).length
+            members: (g.participants || []).length,
+            lastActivity: g.lastActivity || 0
         });
     });
 
     if (cards.length === 0) {
         chatRoomsGrid.innerHTML = `
-            <div class="col-span-2 flex flex-col items-center justify-center py-16 text-center">
+            <div class="flex-1 flex flex-col items-center justify-center py-16 text-center px-6">
                 <div class="w-16 h-16 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-2xl mb-3">👥</div>
                 <p class="text-[14px] font-semibold text-zinc-800 dark:text-white">No communities yet</p>
                 <p class="text-[12px] text-zinc-500 mt-1 max-w-[220px]">Tap the + icon to create a group.</p>
@@ -1790,18 +1796,24 @@ function renderChatRoomsGrid() {
         return;
     }
 
-    chatRoomsGrid.innerHTML = cards.map(card => `
-        <button type="button" data-room-conv="${escapeHtml(card.convId)}"
-            class="btn-press group-card-shadow bg-[#f5f5fa] dark:bg-[#141418] border border-black/[0.03] dark:border-white/10 rounded-2xl p-4 flex flex-col items-start gap-3 text-left">
-            <div class="w-12 h-12 rounded-full bg-white dark:bg-[#1e1e24] shadow-xs flex items-center justify-center text-2xl">
+    chatRoomsGrid.innerHTML = cards.map(card => {
+        const msgs = convMessages[card.convId] || [];
+        const last = msgs[msgs.length - 1];
+        const preview = last ? (last.text || '') : 'Tap to open group chat';
+        const timeLabel = formatTime(card.lastActivity);
+        return `<div class="chat-row-item" data-room-conv="${escapeHtml(card.convId)}">
+            <div class="w-12 h-12 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-2xl shrink-0">
                 ${card.emoji}
             </div>
-            <div class="w-full">
-                <div class="text-[13.5px] font-semibold text-zinc-950 dark:text-white leading-snug line-clamp-2">${escapeHtml(card.name)}</div>
-                <div class="text-[11px] text-zinc-500 mt-1">${card.members} members</div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-[14px] font-semibold text-zinc-950 dark:text-white truncate">${escapeHtml(card.name)}</span>
+                    <span class="text-[11px] text-zinc-500 dark:text-zinc-400 shrink-0">${timeLabel || card.members + ' members'}</span>
+                </div>
+                <div class="text-[12.5px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">${escapeHtml(preview)}</div>
             </div>
-        </button>
-    `).join('');
+        </div>`;
+    }).join('');
 }
 
 if ($('roomsSearchInput')) $('roomsSearchInput').addEventListener('input', renderChatRoomsGrid);
@@ -1858,7 +1870,6 @@ function renderGroupKindPicker() {
 
 function getFriendCandidates() {
     if (!currentUser) return [];
-    const myKey = currentUser.username.toLowerCase();
     const usernames = (userSettings.friends || []).filter(u => findAccount(u));
     selectedGroupFriends.forEach(u => {
         if (!usernames.map(x => x.toLowerCase()).includes(u)) {
@@ -1971,7 +1982,7 @@ async function createGroupNow() {
 
     if (firebaseReady) {
         try {
-            await setDoc(doc(db, 'conversations', convId), {
+            await setDoc(doc(db, COL_CONV, convId), {
                 id: convId,
                 isGroup: true,
                 groupName: groupConv.groupName,
@@ -2058,7 +2069,7 @@ if ($('groupAddFriendsList')) {
             conv.participants.push(low);
             if (firebaseReady) {
                 try {
-                    await setDoc(doc(db, 'conversations', conv.id), {
+                    await setDoc(doc(db, COL_CONV, conv.id), {
                         id: conv.id,
                         isGroup: true,
                         groupName: conv.groupName || 'Group Chat',
@@ -2101,7 +2112,6 @@ function switchTab(tab) {
     }
     if (centerText) centerText.textContent = 'No calls yet';
 
-    // + only in Community tab
     if (createServerBtnWrap) createServerBtnWrap.classList.toggle('hidden', tab !== 'communities');
     if (newChatFab) newChatFab.classList.toggle('hidden', tab !== 'chats');
 
@@ -2207,7 +2217,6 @@ function renderConversationList() {
 /* ===== Chat room ===== */
 async function openConversation(convId) {
     const conv = conversations.find(c => c.id === convId); if (!conv) return;
-    // DM restriction: must be friends
     if (!conv.isGroup && conv.peerUsername && !isFriendUsername(conv.peerUsername)) {
         showToast('You can only chat with friends. Send a friend request first.');
         return;
@@ -2304,7 +2313,6 @@ function renderMessages() {
             ? `<div class="inline-flex items-center justify-center mt-1 px-1.5 py-0.5 rounded-full bg-white dark:bg-[#2c2c2e] border border-black/10 dark:border-white/15 shadow-sm text-[12px]">${escapeHtml(m.reaction)}</div>`
             : '';
 
-        // SENDER = BLUE BUBBLE, RECEIVER = WHITE BUBBLE
         if (isMe) {
             return `
             <div class="flex justify-end items-end gap-1.5 group" data-msg-id="${m.id}">
@@ -2346,7 +2354,6 @@ function renderMessages() {
     messagesList.scrollTop = messagesList.scrollHeight;
 }
 
-/* Name click opens profile; bubble click opens reaction picker */
 messagesList.addEventListener('click', (e) => {
     const profBtn = e.target.closest('[data-open-profile]');
     if (profBtn) {
@@ -2398,7 +2405,6 @@ async function sendMessage(text) {
     if (!activeConversationId || !text.trim()) return;
     const conv = conversations.find(c => c.id === activeConversationId); if (!conv) return;
 
-    // Enforce friend-only DM
     if (!conv.isGroup && conv.peerUsername && !isFriendUsername(conv.peerUsername)) {
         showToast('You can only chat with friends.');
         return;
@@ -2590,6 +2596,60 @@ function renderAddedAccounts() {
     }));
 }
 $('secLogoutBtn').addEventListener('click', signOut);
+
+/* ===== DELETE ACCOUNT (password confirm) ===== */
+async function deleteMyAccount() {
+    if (!currentUser) return;
+    const pwInput = $('deleteAccPasswordInput');
+    const pw = pwInput ? pwInput.value : '';
+    if (!pw) { showToast('Enter your password to confirm'); return; }
+
+    const myKey = currentUser.username.toLowerCase();
+    try {
+        const accSnap = await getDoc(doc(db, COL_ACCOUNTS, myKey));
+        if (!accSnap.exists()) { showToast('Account not found'); return; }
+        const acc = accSnap.data();
+        const h = await hashPassword(pw);
+        if (h !== acc.passwordHash) { showToast('Incorrect password'); return; }
+
+        // Delete user's conversations (DM/group docs where user is participant)
+        if (firebaseReady) {
+            try {
+                const q = query(collection(db, COL_CONV), where('participants', 'array-contains', myKey));
+                const snap = await getDocs(q);
+                for (const d of snap.docs) {
+                    const data = d.data() || {};
+                    if (data.isGroup && Array.isArray(data.participants) && data.participants.length > 1) {
+                        // Remove user from group participants instead of deleting whole group
+                        const remaining = data.participants.filter(p => String(p).toLowerCase() !== myKey);
+                        await setDoc(doc(db, COL_CONV, d.id), { participants: remaining, updatedAt: Date.now() }, { merge: true });
+                    } else {
+                        await deleteDoc(doc(db, COL_CONV, d.id));
+                    }
+                }
+            } catch(e){ console.warn('Conversation cleanup failed:', e); }
+
+            // Delete userdata and account
+            try { await deleteDoc(doc(db, COL_USERDATA, myKey)); } catch(e){ console.warn(e); }
+            try { await deleteDoc(doc(db, COL_ACCOUNTS, myKey)); } catch(e){ console.warn(e); }
+        }
+
+        // Remove from local caches
+        _accountsCache = _accountsCache.filter(a => a.username.toLowerCase() !== myKey);
+        delete _userDataCache[myKey];
+
+        // Remove from friends' lists locally (and try remote)
+        // (Best-effort; remote cleanup for friends is left to their client sync)
+
+        showToast('Account deleted');
+        signOut();
+        showAuthScreen('Account deleted. You can create a new one.');
+    } catch (e) {
+        console.error(e);
+        showToast('Delete failed: ' + (e.message || 'check permissions'));
+    }
+}
+if ($('deleteAccountBtn')) $('deleteAccountBtn').addEventListener('click', deleteMyAccount);
 
 /* Init */
 syncThemeIcon();
