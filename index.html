@@ -23,67 +23,69 @@ tailwind.config = {
   --chat-font: 'Inter', system-ui, sans-serif;
 }
 * { -webkit-tap-highlight-color: transparent; box-sizing: border-box; }
-body { font-family: var(--screen-font); transition: background-color .35s ease, color .35s ease; }
+body { font-family: var(--screen-font); transition: background-color .3s ease, color .3s ease; }
 .font-screen { font-family: var(--screen-font) !important; }
 .font-chat { font-family: var(--chat-font) !important; }
 
 @keyframes screenEnter {
-  0% { opacity: 0; transform: translateY(14px) scale(0.985); }
+  0% { opacity: 0; transform: translateY(12px) scale(0.985); }
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
-.screen-enter { animation: screenEnter .32s cubic-bezier(.22,1,.36,1) both; }
+.screen-enter { animation: screenEnter .28s cubic-bezier(.22,1,.36,1) both; }
 
 @keyframes floatHover {
   0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-5px); }
+  50% { transform: translateY(-4px); }
 }
 .server-float { animation: floatHover 3.6s ease-in-out infinite; }
-.server-float:nth-child(2n) { animation-delay: .6s; }
-.server-float:nth-child(3n) { animation-delay: 1.2s; }
-.server-float:nth-child(4n) { animation-delay: 1.8s; }
+.server-float:nth-child(2n) { animation-delay: .5s; }
+.server-float:nth-child(3n) { animation-delay: 1s; }
+.server-float:nth-child(4n) { animation-delay: 1.5s; }
 
 @keyframes serverPop {
   0% { transform: scale(1); }
-  35% { transform: scale(1.14) rotate(-4deg); }
+  35% { transform: scale(1.12) rotate(-3deg); }
   65% { transform: scale(0.96) rotate(2deg); }
   100% { transform: scale(1) rotate(0); }
 }
-.server-pop { animation: serverPop .42s cubic-bezier(.34,1.56,.64,1); }
+.server-pop { animation: serverPop .38s cubic-bezier(.34,1.56,.64,1); }
 
 @keyframes rippleExpand {
-  0% { transform: scale(.3); opacity: .35; }
-  100% { transform: scale(2.3); opacity: 0; }
+  0% { transform: scale(.3); opacity: .3; }
+  100% { transform: scale(2.2); opacity: 0; }
 }
 .btn-press {
   position: relative;
   overflow: hidden;
-  transition: transform .14s cubic-bezier(.34,1.56,.64,1), background-color .2s ease, color .2s ease, opacity .2s ease;
+  transition: transform .14s cubic-bezier(.34,1.56,.64,1), background-color .18s ease, color .18s ease, opacity .18s ease;
+  cursor: pointer;
 }
-.btn-press:active { transform: scale(.92); }
+.btn-press:active { transform: scale(.93); }
 .ripple-circle {
   position: absolute;
   border-radius: 9999px;
   pointer-events: none;
-  animation: rippleExpand .45s ease-out forwards;
+  animation: rippleExpand .4s ease-out forwards;
 }
 
-/* Badges must never clip inside circular buttons */
+/* Compact, never-clipped badges */
 .icon-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
+  min-width: 15px;
+  height: 15px;
+  padding: 0 4px;
   border-radius: 9999px;
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1;
   font-weight: 700;
   flex-shrink: 0;
-  box-shadow: 0 0 0 2px #fff;
+  box-shadow: 0 0 0 1.5px #ffffff;
   pointer-events: none;
+  z-index: 5;
 }
-.dark .icon-badge { box-shadow: 0 0 0 2px #000; }
+.dark .icon-badge { box-shadow: 0 0 0 1.5px #000000; }
 
 .avatar-circle {
   display: inline-flex;
@@ -100,7 +102,7 @@ body { font-family: var(--screen-font); transition: background-color .35s ease, 
   gap: 12px;
   padding: 10px 14px;
   border-radius: 16px;
-  transition: background-color .18s ease;
+  transition: background-color .16s ease;
   cursor: pointer;
   user-select: none;
 }
@@ -110,17 +112,11 @@ body { font-family: var(--screen-font); transition: background-color .35s ease, 
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-body, .theme-transition, header, nav, main, div, section, button, input {
-  transition-property: background-color, border-color, color;
-  transition-duration: .28s;
-  transition-timing-function: ease;
-}
-
 .attach-menu {
   position: absolute;
   bottom: 56px;
   left: 12px;
-  z-index: 45;
+  z-index: 60;
   border-radius: 16px;
   padding: 6px;
   min-width: 170px;
@@ -135,15 +131,12 @@ body, .theme-transition, header, nav, main, div, section, button, input {
   <div id="authScreen" class="flex-1 min-h-0 flex flex-col justify-between overflow-y-auto no-scrollbar px-6 py-8 bg-white dark:bg-black">
     <div class="flex-1 flex flex-col justify-center max-w-[360px] w-full mx-auto">
       <div class="text-center mb-7">
-        <div class="w-16 h-16 mx-auto rounded-2xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center shadow-lg">
-          <!-- Simpler Owlin logo -->
-          <svg class="w-9 h-9" viewBox="0 0 24 24" fill="none">
-            <circle cx="12" cy="12" r="10" fill="currentColor"/>
-            <circle cx="8.5" cy="10.5" r="2.2" fill="#007aff"/>
-            <circle cx="15.5" cy="10.5" r="2.2" fill="#007aff"/>
-            <circle cx="8.5" cy="10.5" r="0.8" fill="#fff"/>
-            <circle cx="15.5" cy="10.5" r="0.8" fill="#fff"/>
-            <path d="M12 13l-1.5 2.8h3L12 13z" fill="#fff"/>
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-[#007aff] text-white flex items-center justify-center shadow-lg">
+          <!-- Clean minimal logo (no owl) -->
+          <svg class="w-8 h-8" viewBox="0 0 24 24" fill="none">
+            <path d="M4 6a3 3 0 013-3h10a3 3 0 013 3v8a3 3 0 01-3 3H9l-5 4V6z" fill="currentColor"/>
+            <circle cx="9.5" cy="10.5" r="1.3" fill="#007aff"/>
+            <circle cx="14.5" cy="10.5" r="1.3" fill="#007aff"/>
           </svg>
         </div>
         <h1 class="mt-4 text-[26px] font-bold tracking-tight text-zinc-950 dark:text-white">Owlin</h1>
@@ -197,17 +190,14 @@ body, .theme-transition, header, nav, main, div, section, button, input {
   <!-- ==================== MAIN SCREEN ==================== -->
   <div id="mainScreen" class="hidden flex-1 min-h-0 flex flex-col overflow-hidden bg-white dark:bg-black relative">
 
-    <header class="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0">
+    <header class="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0 relative z-30">
       <div class="flex items-center gap-2.5">
         <button id="logoBtn" type="button" class="btn-press flex items-center gap-2">
-          <div class="w-9 h-9 rounded-xl bg-black dark:bg-white text-white dark:text-black flex items-center justify-center shrink-0">
+          <div class="w-9 h-9 rounded-xl bg-[#007aff] text-white flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
-              <circle cx="12" cy="12" r="10" fill="currentColor"/>
-              <circle cx="8.5" cy="10.5" r="2.2" fill="#007aff"/>
-              <circle cx="15.5" cy="10.5" r="2.2" fill="#007aff"/>
-              <circle cx="8.5" cy="10.5" r="0.8" fill="#fff"/>
-              <circle cx="15.5" cy="10.5" r="0.8" fill="#fff"/>
-              <path d="M12 13l-1.5 2.8h3L12 13z" fill="#fff"/>
+              <path d="M4 6a3 3 0 013-3h10a3 3 0 013 3v8a3 3 0 01-3 3H9l-5 4V6z" fill="currentColor"/>
+              <circle cx="9.5" cy="10.5" r="1.2" fill="#007aff"/>
+              <circle cx="14.5" cy="10.5" r="1.2" fill="#007aff"/>
             </svg>
           </div>
           <span class="text-[19px] font-extrabold tracking-tight text-zinc-950 dark:text-white">Owlin</span>
@@ -215,13 +205,13 @@ body, .theme-transition, header, nav, main, div, section, button, input {
       </div>
 
       <div class="flex items-center gap-1.5">
-        <button id="openSearchBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white" title="Search Chats">
+        <button id="openSearchBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white relative z-20" title="Search Chats">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
         </button>
 
-        <!-- Notifications with outside badge -->
+        <!-- Notifications Bell -->
         <div class="relative">
-          <button id="notifBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white" title="Notifications">
+          <button id="notifBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white relative z-20" title="Notifications">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
             </svg>
@@ -229,24 +219,36 @@ body, .theme-transition, header, nav, main, div, section, button, input {
           <span id="notifBadge" class="hidden icon-badge absolute -top-1 -right-1 bg-red-500 text-white">0</span>
         </div>
 
-        <button id="themeToggleBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white" title="Toggle Theme">
+        <!-- Theme Toggle -->
+        <button id="themeToggleBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white relative z-20" title="Toggle Theme">
           <span id="themeIcon" class="flex items-center justify-center"></span>
         </button>
 
-        <button id="openSettingsBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white" title="Settings">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+        <!-- Settings Button -->
+        <button id="openSettingsBtn" type="button" class="btn-press w-9 h-9 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-900 dark:text-white relative z-20" title="Settings">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
           </svg>
         </button>
       </div>
+
+      <!-- Notifications Dropdown (fixed to viewport inside mainScreen) -->
+      <div id="notifDropdown" class="hidden fixed right-3 top-14 w-[290px] max-w-[85vw] max-h-[70vh] overflow-y-auto no-scrollbar rounded-2xl bg-white dark:bg-[#18181b] border border-black/10 dark:border-white/15 shadow-2xl z-[90] p-2">
+        <div class="flex items-center justify-between px-2 py-1.5 border-b border-black/[0.06] dark:border-white/10">
+          <span class="text-[14px] font-bold">Notifications</span>
+          <button id="clearNotifBtn" type="button" class="text-[11px] font-semibold text-[#007aff]">Mark all read</button>
+        </div>
+        <div id="notifList" class="flex flex-col gap-1 py-1"></div>
+      </div>
     </header>
 
-    <!-- Online strip fixed dots -->
+    <!-- Online strip (no clipping) -->
     <div id="onlineStripWrap" class="px-3.5 pb-2 shrink-0">
-      <div id="onlineStrip" class="flex items-center gap-2.5 overflow-x-auto no-scrollbar min-h-[46px]"></div>
+      <div id="onlineStrip" class="flex items-center gap-3 overflow-x-auto no-scrollbar min-h-[48px] pt-1"></div>
     </div>
 
+    <!-- Filter Tabs (All / Unread / Favorites) -->
     <div id="chatsTopExtras" class="px-4 pb-2 shrink-0 select-none hidden">
       <div class="flex items-center gap-2">
         <button type="button" data-filter="all" class="filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white dark:text-black">All</button>
@@ -300,7 +302,7 @@ body, .theme-transition, header, nav, main, div, section, button, input {
           <button id="tabFriends" class="pb-2 text-[13px] font-bold border-b-2 border-zinc-900 dark:border-white text-zinc-900 dark:text-white">Friends</button>
           <button id="tabRequests" class="pb-2 text-[13px] font-semibold text-zinc-500 border-b-2 border-transparent relative">
             Requests
-            <span id="requestsBadge" class="hidden icon-badge absolute -top-0.5 -right-3 bg-red-500 text-white">0</span>
+            <span id="requestsBadge" class="hidden icon-badge absolute -top-1 -right-3 bg-red-500 text-white">0</span>
           </button>
           <button id="tabFindPeople" class="pb-2 text-[13px] font-semibold text-zinc-500 border-b-2 border-transparent">Find People</button>
         </div>
@@ -373,36 +375,42 @@ body, .theme-transition, header, nav, main, div, section, button, input {
         <button id="backFromChatBtn" type="button" class="btn-press w-9 h-9 rounded-full flex items-center justify-center text-zinc-900 dark:text-white shrink-0">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
-        <button id="chatRoomHeaderProfileBtn" class="min-w-0 text-left">
-          <h2 id="chatRoomTitle" class="text-[17px] font-bold text-zinc-950 dark:text-white truncate">Chat</h2>
-          <p id="chatRoomSubtitle" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate"></p>
+        <button id="chatRoomHeaderProfileBtn" class="min-w-0 text-left flex items-center gap-2">
+          <div id="chatRoomAvatarWrap" class="w-9 h-9 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center shrink-0">
+            <img id="chatRoomAvatarImg" src="" class="hidden w-full h-full object-cover">
+            <span id="chatRoomAvatarInitials" class="text-[12px] font-bold"></span>
+          </div>
+          <div class="min-w-0">
+            <h2 id="chatRoomTitle" class="text-[16px] font-bold text-zinc-950 dark:text-white truncate">Chat</h2>
+            <p id="chatRoomSubtitle" class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate"></p>
+          </div>
         </button>
       </div>
 
-      <!-- Smaller action icons -->
+      <!-- Compact action icons -->
       <div class="flex items-center gap-1 shrink-0">
         <button id="editServerBtn" type="button" class="hidden btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 items-center justify-center text-zinc-800 dark:text-zinc-200" title="Edit Server">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
         </button>
         <button id="chatRoomAddMembersIconBtn" type="button" class="hidden btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 items-center justify-center text-[#007aff]" title="Add Members">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/>
             <circle cx="9" cy="7" r="4"/>
             <path stroke-linecap="round" stroke-linejoin="round" d="M19 8v6M22 11h-6"/>
           </svg>
         </button>
         <button id="chatStartCallBtn" type="button" class="btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#007aff]" title="Start Call">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
         </button>
         <button id="chatSettingsBtn" type="button" class="btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-800 dark:text-zinc-200" title="Chat Settings">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="12" cy="19" r="1.5"/></svg>
         </button>
       </div>
     </header>
 
     <div id="messagesList" class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-3.5 py-3 flex flex-col gap-3 bg-[#f8f8fc] dark:bg-black font-chat"></div>
 
-    <div id="reactionPicker" class="hidden absolute z-30 bg-white dark:bg-[#1c1c1e] rounded-full shadow-xl border border-black/10 dark:border-white/15 px-2.5 py-1.5 flex items-center gap-2.5 text-[18px]">
+    <div id="reactionPicker" class="hidden absolute z-40 bg-white dark:bg-[#1c1c1e] rounded-full shadow-xl border border-black/10 dark:border-white/15 px-2.5 py-1.5 flex items-center gap-2.5 text-[18px]">
       <button type="button" data-react="❤️" class="btn-press">❤️</button>
       <button type="button" data-react="👍" class="btn-press">👍</button>
       <button type="button" data-react="😂" class="btn-press">😂</button>
@@ -460,9 +468,8 @@ body, .theme-transition, header, nav, main, div, section, button, input {
           class="w-full h-11 px-3.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.07] border border-black/10 dark:border-white/10 text-[14px] font-semibold text-zinc-950 dark:text-white focus:outline-none focus:border-[#007aff]">
       </div>
 
-      <!-- Server Picture from Device (no defaults/colors) -->
       <div>
-        <label class="block text-[12px] font-bold text-zinc-600 dark:text-zinc-300 mb-1.5">Server Picture</label>
+        <label class="block text-[12px] font-bold text-zinc-600 dark:text-zinc-300 mb-1.5">Server Picture (From Device)</label>
         <div class="flex items-center gap-4">
           <div id="serverAvatarPreview" class="w-20 h-20 rounded-full bg-zinc-800 dark:bg-zinc-700 text-white flex items-center justify-center overflow-hidden text-2xl font-bold shrink-0">?</div>
           <div class="flex flex-col gap-2">
@@ -473,13 +480,11 @@ body, .theme-transition, header, nav, main, div, section, button, input {
         </div>
       </div>
 
-      <!-- Add People Section (visible create + edit) -->
       <div class="p-3.5 rounded-2xl border border-black/10 dark:border-white/15">
         <div class="text-[13px] font-bold mb-2">Add People to Server</div>
         <div id="serverAddPeopleList" class="flex flex-col gap-2 max-h-44 overflow-y-auto no-scrollbar"></div>
       </div>
 
-      <!-- Edit-only extras -->
       <div id="editServerExtras" class="hidden flex-col gap-4">
         <div class="p-3.5 rounded-2xl border border-black/10 dark:border-white/15">
           <div class="text-[13px] font-bold mb-2">Join Requests</div>
@@ -495,6 +500,32 @@ body, .theme-transition, header, nav, main, div, section, button, input {
           <button id="deleteServerBtn" type="button" class="btn-press w-full h-11 rounded-xl bg-red-500/10 text-red-500 text-[13px] font-bold border border-red-500/20">Delete Server (Owner)</button>
           <button id="leaveServerBtn" type="button" class="btn-press w-full h-11 rounded-xl bg-amber-500/10 text-amber-600 text-[13px] font-bold border border-amber-500/20">Leave Server</button>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SERVER PROFILE MODAL (visible to ALL server members) ==================== -->
+  <div id="serverProfileModal" class="hidden absolute inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-5">
+    <div class="w-full max-w-[340px] max-h-[85vh] rounded-3xl bg-white dark:bg-[#151518] p-5 shadow-2xl border border-black/10 dark:border-white/10 text-zinc-900 dark:text-white flex flex-col overflow-hidden">
+      <div class="flex items-center justify-between mb-4 shrink-0">
+        <h3 class="text-[16px] font-bold">Server Profile</h3>
+        <button id="closeServerProfileBtn" type="button" class="btn-press w-7 h-7 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="flex flex-col items-center text-center shrink-0">
+        <div id="srvProfilePic" class="w-20 h-20 rounded-full bg-zinc-800 text-white flex items-center justify-center overflow-hidden text-2xl font-bold mb-2"></div>
+        <div id="srvProfileName" class="text-[17px] font-bold"></div>
+        <div id="srvProfileMeta" class="text-[12px] text-zinc-500 mt-0.5"></div>
+        <div class="flex gap-2 mt-3 w-full">
+          <button id="srvProfileChangePicBtn" type="button" class="hidden btn-press flex-1 h-9 rounded-xl bg-[#007aff] text-white text-xs font-bold">Change Pic</button>
+          <input id="srvProfilePicInput" type="file" accept="image/*" class="hidden">
+          <button id="srvProfileEditBtn" type="button" class="hidden btn-press flex-1 h-9 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-bold">Edit Server</button>
+        </div>
+      </div>
+      <div class="mt-4 border-t border-black/10 dark:border-white/10 pt-3 flex-1 overflow-y-auto no-scrollbar">
+        <div class="text-[12px] font-bold text-zinc-500 mb-2">Members</div>
+        <div id="srvProfileMembersList" class="flex flex-col gap-1.5"></div>
       </div>
     </div>
   </div>
@@ -622,16 +653,6 @@ body, .theme-transition, header, nav, main, div, section, button, input {
           <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
         </button>
 
-        <button type="button" data-open-subsettings="audio" class="settings-sub-btn btn-press w-full px-4 py-3.5 flex items-center justify-between text-left">
-          <span class="flex items-center gap-3 text-[14px] font-semibold">
-            <span class="w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072M18.364 5.636a9 9 0 010 12.728M5 10v4h3l4 4V6l-4 4H5z"/></svg>
-            </span>
-            Audio & Sounds
-          </span>
-          <svg class="w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-        </button>
-
         <button type="button" data-open-subsettings="privacy" class="settings-sub-btn btn-press w-full px-4 py-3.5 flex items-center justify-between text-left">
           <span class="flex items-center gap-3 text-[14px] font-semibold">
             <span class="w-8 h-8 rounded-full bg-amber-500/15 text-amber-500 flex items-center justify-center">
@@ -665,7 +686,6 @@ body, .theme-transition, header, nav, main, div, section, button, input {
 
       <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-4">
         <div id="subAccountView" class="hidden flex flex-col gap-3.5">
-          <!-- Edit Profile Picture from device in Account Settings -->
           <div class="flex items-center gap-3 p-3.5 rounded-xl border border-black/10 dark:border-white/15">
             <div id="accAvatarPreview" class="w-14 h-14 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center overflow-hidden text-lg font-bold shrink-0">?</div>
             <div class="flex-1">
@@ -708,29 +728,6 @@ body, .theme-transition, header, nav, main, div, section, button, input {
           </div>
         </div>
 
-        <div id="subAudioView" class="hidden flex flex-col gap-4">
-          <div class="text-[14px] font-bold">Audio & Sound Effects</div>
-          <label class="flex items-center justify-between p-3.5 rounded-xl border border-black/10 dark:border-white/15">
-            <span class="text-[13px] font-semibold">All Sounds</span>
-            <input id="audioAllToggle" type="checkbox" class="w-5 h-5 accent-[#007aff]">
-          </label>
-          <label class="flex items-center justify-between p-3.5 rounded-xl border border-black/10 dark:border-white/15">
-            <span class="text-[13px] font-semibold">Click Sounds</span>
-            <input id="audioClickToggle" type="checkbox" class="w-5 h-5 accent-[#007aff]">
-          </label>
-          <label class="flex items-center justify-between p-3.5 rounded-xl border border-black/10 dark:border-white/15">
-            <span class="text-[13px] font-semibold">Message & Call Sounds</span>
-            <input id="audioMsgToggle" type="checkbox" class="w-5 h-5 accent-[#007aff]">
-          </label>
-          <div class="p-3.5 rounded-xl border border-black/10 dark:border-white/15">
-            <div class="flex items-center justify-between mb-2">
-              <span class="text-[13px] font-semibold">Master Volume</span>
-              <span id="audioVolLabel" class="text-[12px] text-zinc-500">80%</span>
-            </div>
-            <input id="audioVolumeSlider" type="range" min="0" max="100" value="80" class="w-full accent-[#007aff]">
-          </div>
-        </div>
-
         <div id="subPrivacyView" class="hidden flex flex-col gap-3">
           <div class="text-[14px] font-bold">Profile Visibility</div>
           <label class="flex items-center justify-between py-1 text-xs font-medium"><span>Friends</span><input id="visFriendsCheck" type="checkbox" class="w-4 h-4 accent-[#007aff]"></label>
@@ -747,11 +744,6 @@ body, .theme-transition, header, nav, main, div, section, button, input {
             <button id="deleteAccountBtn" type="button" class="btn-press w-full h-10 rounded-xl bg-red-600 text-white text-xs font-bold">Delete My Account</button>
           </div>
           <div id="addedAccountsList" class="flex flex-col gap-2 mt-2"></div>
-        </div>
-
-        <div id="subChatView" class="hidden flex flex-col gap-3.5">
-          <div class="text-[14px] font-bold">Chat Settings</div>
-          <p class="text-xs text-zinc-500">Use chat settings inside a conversation to pin messages or pin DMs to Favorites.</p>
         </div>
       </div>
     </div>
@@ -818,17 +810,11 @@ try {
 } catch (e) { console.error('Firebase init failed:', e); }
 
 const SESSION_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
-
 const COL_ACCOUNTS = 'accounts_v3';
 const COL_USERDATA = 'userdata_v3';
 const COL_CONV = 'conversations_v3';
-
 const SESSION_KEY = 'owlin_session_v3';
 const ADDED_ACCOUNTS_KEY = 'owlin_added_accounts_v3';
-
-try {
-  ['chatbox_session_v1','chatbox_session_v2','chatbox_accounts_cache_v2','chatbox_added_accounts_v1','chatbox_added_accounts_v2','owlin_session_v2','owlin_added_accounts_v2'].forEach(k => localStorage.removeItem(k));
-} catch(e){}
 
 const $ = (id) => document.getElementById(id);
 function escapeHtml(str) {
@@ -858,45 +844,9 @@ function senderColor(username) {
   return palette[hash % palette.length];
 }
 
-const SoundEngine = {
-  ctx: null,
-  enabled: true,
-  clickEnabled: true,
-  msgEnabled: true,
-  volume: 0.8,
-  init() {
-    if (!this.ctx) {
-      const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) this.ctx = new AC();
-    }
-    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(()=>{});
-  },
-  tone(freq, dur = 0.08, type = 'sine', gainVal = 0.15, delay = 0) {
-    if (!this.enabled || !this.ctx) return;
-    const now = this.ctx.currentTime + delay;
-    const osc = this.ctx.createOscillator();
-    const g = this.ctx.createGain();
-    osc.type = type;
-    osc.frequency.setValueAtTime(freq, now);
-    g.gain.setValueAtTime(0, now);
-    g.gain.linearRampToValueAtTime(gainVal * this.volume, now + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
-    osc.connect(g);
-    g.connect(this.ctx.destination);
-    osc.start(now);
-    osc.stop(now + dur + 0.02);
-  },
-  playClick() { if (this.clickEnabled) { this.init(); this.tone(700, 0.045, 'sine', 0.08); } },
-  playSend() { if (this.msgEnabled) { this.init(); this.tone(880, 0.06, 'sine', 0.09); this.tone(1100, 0.08, 'sine', 0.07, 0.05); } },
-  playMessage() { if (this.msgEnabled) { this.init(); this.tone(660, 0.12, 'triangle', 0.12); this.tone(880, 0.16, 'triangle', 0.12, 0.1); } },
-  playCall() { if (this.msgEnabled) { this.init(); this.tone(520, 0.18, 'sine', 0.12); this.tone(660, 0.22, 'sine', 0.12, 0.2); this.tone(520, 0.18, 'sine', 0.12, 0.42); } }
-};
-document.addEventListener('pointerdown', () => SoundEngine.init(), { once: true });
-
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.btn-press');
   if (!btn) return;
-  SoundEngine.playClick();
   const rect = btn.getBoundingClientRect();
   const size = Math.max(rect.width, rect.height);
   const ripple = document.createElement('span');
@@ -905,7 +855,7 @@ document.addEventListener('click', (e) => {
   ripple.style.left = `${e.clientX - rect.left - size/2}px`;
   ripple.style.top = `${e.clientY - rect.top - size/2}px`;
   btn.appendChild(ripple);
-  setTimeout(() => ripple.remove(), 460);
+  setTimeout(() => ripple.remove(), 420);
 });
 
 const SCREEN_FONTS = [
@@ -946,12 +896,6 @@ let _sharedConvUnsub = null;
 let _saveTimer = null;
 let _presenceTimer = null;
 
-function setFirebaseStatus(ok, msg) {
-  const dot = $('firebaseStatusDot'), label = $('firebaseStatusLabel');
-  if (dot) dot.className = `w-2 h-2 rounded-full ${ok ? 'bg-emerald-500' : 'bg-red-500'}`;
-  if (label) label.textContent = msg || (ok ? 'Connected' : 'Offline');
-}
-
 async function loadAccountsFromFirestore() {
   if (!firebaseReady) return;
   try {
@@ -959,7 +903,6 @@ async function loadAccountsFromFirestore() {
     _accountsCache = snap.docs.map(d => d.data());
   } catch(e) { console.warn('loadAccounts failed:', e); }
 }
-
 async function fetchUserDataFromFirestore(username) {
   if (!firebaseReady) return _userDataCache[username.toLowerCase()] || null;
   try {
@@ -970,7 +913,6 @@ async function fetchUserDataFromFirestore(username) {
     return data;
   } catch(e) { return null; }
 }
-
 async function fetchAccountFromFirestore(username) {
   if (!firebaseReady) return findAccountCached(username);
   try {
@@ -982,14 +924,12 @@ async function fetchAccountFromFirestore(username) {
     return acc;
   } catch(e) { return null; }
 }
-
 async function writeUserDataToFirestore(username, blob) {
   if (!firebaseReady) { _userDataCache[username.toLowerCase()] = blob; return; }
   const payload = Object.assign({}, blob, { _writer: SESSION_ID, _updatedAt: Date.now() });
   _userDataCache[username.toLowerCase()] = payload;
   await setDoc(doc(db, COL_USERDATA, username.toLowerCase()), payload);
 }
-
 async function updateAccountOnline(username, online) {
   if (!firebaseReady || !username) return;
   try {
@@ -999,7 +939,6 @@ async function updateAccountOnline(username, online) {
     renderOnlineStrip();
   } catch(e){}
 }
-
 function findAccountCached(u) {
   const k = String(u || '').trim().toLowerCase();
   return _accountsCache.find(a => a.username.toLowerCase() === k) || null;
@@ -1030,10 +969,6 @@ function defaultSettings(username, displayName) {
     theme: 'dark',
     screenFont: "'Inter', system-ui, sans-serif",
     chatFont: "'Inter', sans-serif",
-    audioEnabled: true,
-    audioClicks: true,
-    audioMessages: true,
-    audioVolume: 80,
     following: [],
     friends: [],
     friendRequestsSent: [],
@@ -1135,8 +1070,7 @@ function pushNotification(targetUsername, notifObj) {
 function showChatOption(username) {
   if (!username) return;
   pendingChatOptionUsername = username;
-  const bar = $('chatOptionBar');
-  const txt = $('chatOptionText');
+  const bar = $('chatOptionBar'), txt = $('chatOptionText');
   if (txt) txt.textContent = `You and @${username} are now friends`;
   if (bar) bar.classList.remove('hidden');
   clearTimeout(showChatOption._t);
@@ -1202,10 +1136,8 @@ window.sendFriendRequest = sendFriendRequest;
 
 async function cancelFriendRequest(targetUsername) {
   if (!currentUser) return;
-  const target = String(targetUsername || '').trim();
-  if (!target) return;
-  const targetAcc = findAccount(target);
-  if (!targetAcc) return;
+  const target = String(targetUsername || '').trim(); if (!target) return;
+  const targetAcc = findAccount(target); if (!targetAcc) return;
   userSettings.friendRequestsSent = (userSettings.friendRequestsSent || []).filter(u => u.toLowerCase() !== target.toLowerCase());
   const theirBlob = readUserBlob(target);
   theirBlob.settings.friendRequestsReceived = (theirBlob.settings.friendRequestsReceived || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
@@ -1219,10 +1151,8 @@ async function cancelFriendRequest(targetUsername) {
 
 async function acceptFriendRequest(fromUsername) {
   if (!currentUser) return;
-  const from = String(fromUsername || '').trim();
-  if (!from) return;
-  const fromAcc = findAccount(from);
-  if (!fromAcc) { showToast('Account not found'); return; }
+  const from = String(fromUsername || '').trim(); if (!from) return;
+  const fromAcc = findAccount(from); if (!fromAcc) { showToast('Account not found'); return; }
   if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
   if (!userSettings.friends.map(u => u.toLowerCase()).includes(from.toLowerCase())) userSettings.friends.push(fromAcc.username);
   userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || []).filter(u => u.toLowerCase() !== from.toLowerCase());
@@ -1243,8 +1173,7 @@ window.acceptFriendRequest = acceptFriendRequest;
 
 async function declineFriendRequest(fromUsername) {
   if (!currentUser) return;
-  const from = String(fromUsername || '').trim();
-  if (!from) return;
+  const from = String(fromUsername || '').trim(); if (!from) return;
   const fromAcc = findAccount(from);
   userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || []).filter(u => u.toLowerCase() !== from.toLowerCase());
   if (fromAcc) {
@@ -1261,10 +1190,8 @@ window.declineFriendRequest = declineFriendRequest;
 
 async function removeFriend(targetUsername) {
   if (!currentUser) return;
-  const target = String(targetUsername || '').trim();
-  if (!target) return;
-  const targetAcc = findAccount(target);
-  if (!targetAcc) return;
+  const target = String(targetUsername || '').trim(); if (!target) return;
+  const targetAcc = findAccount(target); if (!targetAcc) return;
   userSettings.friends = (userSettings.friends || []).filter(u => u.toLowerCase() !== target.toLowerCase());
   const theirBlob = readUserBlob(target);
   theirBlob.settings.friends = (theirBlob.settings.friends || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
@@ -1298,6 +1225,7 @@ const serverScreen = $('serverScreen');
 const settingsScreen = $('settingsScreen');
 const settingsSubScreen = $('settingsSubScreen');
 const profileModal = $('profileModal');
+const serverProfileModal = $('serverProfileModal');
 const callOverlay = $('callOverlay');
 
 const signinForm = $('signinForm'), signupForm = $('signupForm');
@@ -1320,10 +1248,6 @@ function applyUserSettings() {
   document.documentElement.style.setProperty('--screen-font', screenFont);
   document.documentElement.style.setProperty('--chat-font', chatFont);
   document.body.style.fontFamily = screenFont;
-  SoundEngine.enabled = userSettings.audioEnabled !== false;
-  SoundEngine.clickEnabled = userSettings.audioClicks !== false;
-  SoundEngine.msgEnabled = userSettings.audioMessages !== false;
-  SoundEngine.volume = (Number(userSettings.audioVolume) || 80) / 100;
 }
 
 $('themeToggleBtn').addEventListener('click', () => {
@@ -1337,12 +1261,8 @@ function setAuthMode(mode) {
   const isSignin = mode === 'signin';
   signinForm.classList.toggle('hidden', !isSignin);
   signupForm.classList.toggle('hidden', isSignin);
-  authTabSignin.className = isSignin
-    ? 'py-2 rounded-xl bg-white dark:bg-white/15 text-zinc-950 dark:text-white text-xs font-semibold shadow-sm'
-    : 'py-2 rounded-xl text-zinc-600 dark:text-zinc-400 text-xs font-medium';
-  authTabSignup.className = !isSignin
-    ? 'py-2 rounded-xl bg-white dark:bg-white/15 text-zinc-950 dark:text-white text-xs font-semibold shadow-sm'
-    : 'py-2 rounded-xl text-zinc-600 dark:text-zinc-400 text-xs font-medium';
+  authTabSignin.className = isSignin ? 'py-2 rounded-xl bg-white dark:bg-white/15 text-zinc-950 dark:text-white text-xs font-semibold shadow-sm' : 'py-2 rounded-xl text-zinc-600 dark:text-zinc-400 text-xs font-medium';
+  authTabSignup.className = !isSignin ? 'py-2 rounded-xl bg-white dark:bg-white/15 text-zinc-950 dark:text-white text-xs font-semibold shadow-sm' : 'py-2 rounded-xl text-zinc-600 dark:text-zinc-400 text-xs font-medium';
   authSubtitle.textContent = isSignin ? 'Sign in to continue' : 'Create your account';
   $('signinError').classList.add('hidden');
   $('signupError').classList.add('hidden');
@@ -1353,16 +1273,13 @@ authTabSignup.addEventListener('click', () => setAuthMode('signup'));
 function getAddedAccounts() { try { return JSON.parse(localStorage.getItem(ADDED_ACCOUNTS_KEY) || '[]'); } catch(e){ return []; } }
 function addAddedAccount(u) {
   const arr = getAddedAccounts();
-  if (!arr.some(x => x.toLowerCase() === u.toLowerCase())) {
-    arr.push(u);
-    try { localStorage.setItem(ADDED_ACCOUNTS_KEY, JSON.stringify(arr)); } catch(e){}
-  }
+  if (!arr.some(x => x.toLowerCase() === u.toLowerCase())) { arr.push(u); try { localStorage.setItem(ADDED_ACCOUNTS_KEY, JSON.stringify(arr)); } catch(e){} }
 }
 
 function showAuthScreen(msg) {
   currentUser = null; currentAccount = null;
   authScreen.classList.remove('hidden');
-  [mainScreen, chatRoomScreen, searchScreen, serverScreen, settingsScreen, settingsSubScreen, profileModal, callOverlay].forEach(el => el && el.classList.add('hidden'));
+  [mainScreen, chatRoomScreen, searchScreen, serverScreen, settingsScreen, settingsSubScreen, profileModal, serverProfileModal, callOverlay].forEach(el => el && el.classList.add('hidden'));
   setAuthMode('signin');
   if (msg) authSubtitle.textContent = msg;
   $('signinPassword').value = '';
@@ -1458,7 +1375,6 @@ async function signInUser(account) {
   authScreen.classList.add('hidden');
   mainScreen.classList.remove('hidden');
   mainScreen.classList.add('screen-enter');
-  setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
   attachRealtimeSync();
   clearInterval(_presenceTimer);
   _presenceTimer = setInterval(() => {
@@ -1486,7 +1402,6 @@ function startSharedConversationListener() {
     const q = query(collection(db, COL_CONV), where('participants', 'array-contains', myKey));
     _sharedConvUnsub = onSnapshot(q, (snap) => {
       let anyChange = false;
-      let incomingNewMessage = false;
       snap.forEach(d => {
         const data = d.data() || {};
         const convId = d.id;
@@ -1494,7 +1409,6 @@ function startSharedConversationListener() {
         const msgs = Array.isArray(data.messages) ? data.messages : [];
         const existing = conversations.find(c => c.id === convId);
         if (existing) {
-          const prevCount = (convMessages[convId] || []).length;
           convMessages[convId] = msgs;
           if (data.lastActivity) existing.lastActivity = data.lastActivity;
           if (data.name) existing.name = data.name;
@@ -1508,7 +1422,6 @@ function startSharedConversationListener() {
           if (data.timeouts) existing.timeouts = data.timeouts;
           if (data.joinRequests) existing.joinRequests = data.joinRequests;
           if (msgs.length) existing.timeLabel = formatTime(msgs[msgs.length - 1].timestamp);
-          if (msgs.length > prevCount) incomingNewMessage = true;
           anyChange = true;
         } else {
           const participants = Array.isArray(data.participants) ? data.participants : [];
@@ -1543,7 +1456,6 @@ function startSharedConversationListener() {
         }
       });
       if (anyChange) { syncConversationSubscriptions(); persistUserData(); }
-      if (incomingNewMessage) SoundEngine.playMessage();
       renderConversationList();
       renderServersFloating();
       if (activeConversationId) renderMessages();
@@ -1619,10 +1531,8 @@ function subscribeConversation(convId) {
       if (Array.isArray(data.joinRequests)) conv.joinRequests = data.joinRequests;
       if (Array.isArray(data.banned)) conv.banned = data.banned;
       if (data.timeouts) conv.timeouts = data.timeouts;
-      if (first) {
-        msgs.forEach(m => seenMsgIds.add(m.id));
-        first = false;
-      } else {
+      if (first) { msgs.forEach(m => seenMsgIds.add(m.id)); first = false; }
+      else {
         let unreadAdd = 0;
         msgs.forEach(m => {
           if (seenMsgIds.has(m.id)) return;
@@ -1631,17 +1541,11 @@ function subscribeConversation(convId) {
         });
         if (unreadAdd > 0 && activeConversationId !== convId) conv.unreadCount = (conv.unreadCount || 0) + unreadAdd;
       }
-      if (activeConversationId === convId) {
-        conv.unreadCount = 0;
-        renderMessages();
-        markMessagesSeen(convId);
-      }
+      if (activeConversationId === convId) { conv.unreadCount = 0; renderMessages(); markMessagesSeen(convId); }
       renderConversationList();
       renderServersFloating();
       persistUserData();
-    } else if (activeConversationId === convId) {
-      renderMessages();
-    }
+    } else if (activeConversationId === convId) renderMessages();
   }, (err) => console.warn('Conv sync error:', err));
   sharedConvUnsubs.set(convId, unsub);
 }
@@ -1656,9 +1560,7 @@ async function ensureSharedConversation(convId, participants, extra = {}) {
       await setDoc(ref, Object.assign({ id: convId, participants: cleanP, messages: [], lastActivity: Date.now(), updatedAt: Date.now() }, extra));
     } else {
       const existing = snap.data() || {};
-      if (!Array.isArray(existing.participants) || existing.participants.length === 0) {
-        await setDoc(ref, { participants: cleanP }, { merge: true });
-      }
+      if (!Array.isArray(existing.participants) || existing.participants.length === 0) await setDoc(ref, { participants: cleanP }, { merge: true });
     }
   } catch(e){ console.warn('ensureSharedConversation:', e); }
 }
@@ -1814,11 +1716,11 @@ function renderOnlineStrip() {
       ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
       : `<span class="text-[11px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
     return `<button type="button" data-online-user="${escapeHtml(acc.username)}" class="btn-press flex flex-col items-center gap-0.5 shrink-0">
-      <div class="relative w-9 h-9">
+      <div class="relative w-10 h-10">
         <span class="w-full h-full rounded-full bg-black/10 dark:bg-white/15 flex items-center justify-center overflow-hidden ring-2 ring-emerald-400">${avatar}</span>
-        <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-black"></span>
+        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-black"></span>
       </div>
-      <span class="text-[9.5px] text-zinc-600 dark:text-zinc-300 max-w-[42px] truncate">${escapeHtml(name)}</span>
+      <span class="text-[9.5px] text-zinc-600 dark:text-zinc-300 max-w-[44px] truncate">${escapeHtml(name)}</span>
     </button>`;
   }).join('');
   strip.querySelectorAll('[data-online-user]').forEach(btn => btn.addEventListener('click', () => openProfile(btn.getAttribute('data-online-user'))));
@@ -1949,7 +1851,7 @@ $('exploreListContainer').addEventListener('click', (e) => {
   const prof = e.target.closest('[data-open-profile]'); if (prof) { openProfile(prof.getAttribute('data-open-profile')); return; }
 });
 
-/* ===== Community Servers (uploaded avatar only, neutral fallback) ===== */
+/* ===== Community Servers ===== */
 function renderServersFloating() {
   const grid = $('serversFloatingGrid'); if (!grid) return;
   const servers = conversations.filter(c => c && (c.isServer || c.isGroup));
@@ -1986,6 +1888,50 @@ function renderServersFloating() {
   });
 }
 
+/* ===== Server profile modal (visible to everyone in server) ===== */
+function openServerProfileModal(convId) {
+  const conv = conversations.find(c => c.id === convId); if (!conv) return;
+  const myKey = currentUser ? currentUser.username.toLowerCase() : '';
+  const isOwner = (conv.owner || '').toLowerCase() === myKey;
+  const picBox = $('srvProfilePic');
+  if (conv.avatarDataUrl) picBox.innerHTML = `<img src="${conv.avatarDataUrl}" class="w-full h-full object-cover">`;
+  else picBox.textContent = getInitials(conv.name || 'S');
+  $('srvProfileName').textContent = conv.name || 'Server';
+  $('srvProfileMeta').textContent = `${(conv.participants || []).length} members · Owner: @${conv.owner || 'Unknown'}`;
+  $('srvProfileChangePicBtn').classList.toggle('hidden', !isOwner);
+  $('srvProfileEditBtn').classList.toggle('hidden', !isOwner);
+  const memList = $('srvProfileMembersList');
+  const members = conv.participants || [];
+  memList.innerHTML = members.map(uname => {
+    const acc = findAccount(uname);
+    const blob = readUserBlob(uname);
+    const name = blob.settings.displayName || (acc ? acc.username : uname);
+    const avatar = blob.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[11px] font-bold">${getInitials(name)}</span>`;
+    return `<div class="flex items-center gap-2 p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.06]">
+      <div class="w-8 h-8 rounded-full overflow-hidden bg-black/10 dark:bg-white/15 flex items-center justify-center shrink-0">${avatar}</div>
+      <div class="min-w-0"><div class="text-[12.5px] font-semibold truncate">${escapeHtml(name)}${uname === (conv.owner || '').toLowerCase() ? ' (Owner)' : ''}</div><div class="text-[10.5px] text-zinc-500">@${escapeHtml(uname)}</div></div>
+    </div>`;
+  }).join('');
+  $('srvProfilePicInput').onchange = async (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const dataUrl = await compressImage(file, 500, 0.8);
+    if (!dataUrl) return;
+    conv.avatarDataUrl = dataUrl;
+    persistUserData();
+    if (firebaseReady) await setDoc(doc(db, COL_CONV, conv.id), { avatarDataUrl: dataUrl }, { merge: true });
+    openServerProfileModal(convId);
+    renderServersFloating();
+    renderMessages();
+    showToast('Server picture updated');
+    e.target.value = '';
+  };
+  $('srvProfileChangePicBtn').onclick = () => $('srvProfilePicInput').click();
+  $('srvProfileEditBtn').onclick = () => { serverProfileModal.classList.add('hidden'); openEditServerScreen(convId); };
+  serverProfileModal.classList.remove('hidden');
+  serverProfileModal.classList.add('screen-enter');
+}
+$('closeServerProfileBtn').addEventListener('click', () => serverProfileModal.classList.add('hidden'));
+
 /* ===== Server create/edit helpers ===== */
 function updateServerAvatarPreview() {
   const box = $('serverAvatarPreview'); if (!box) return;
@@ -2013,10 +1959,7 @@ function renderServerAddPeopleList() {
   const myKey = currentUser ? currentUser.username.toLowerCase() : '';
   const currentSet = getServerParticipantsSet();
   const candidates = _accountsCache.filter(a => a.username.toLowerCase() !== myKey);
-  if (candidates.length === 0) {
-    list.innerHTML = '<div class="text-[11.5px] text-zinc-500">No other users to add.</div>';
-    return;
-  }
+  if (candidates.length === 0) { list.innerHTML = '<div class="text-[11.5px] text-zinc-500">No other users to add.</div>'; return; }
   list.innerHTML = candidates.map(acc => {
     const low = acc.username.toLowerCase();
     const added = currentSet.has(low);
@@ -2024,9 +1967,7 @@ function renderServerAddPeopleList() {
     const name = blob.settings.displayName || acc.displayName || acc.username;
     return `<div class="flex items-center justify-between p-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.06]">
       <span class="text-[12.5px] font-semibold truncate">${escapeHtml(name)} <span class="text-zinc-500 font-normal">@${escapeHtml(acc.username)}</span></span>
-      ${added
-        ? `<span class="text-[10.5px] font-bold text-emerald-500 px-2">Added</span>`
-        : `<button type="button" data-srv-add-person="${escapeHtml(acc.username)}" class="btn-press px-2.5 py-1 rounded-full bg-[#007aff] text-white text-[10.5px] font-bold">Add</button>`}
+      ${added ? `<span class="text-[10.5px] font-bold text-emerald-500 px-2">Added</span>` : `<button type="button" data-srv-add-person="${escapeHtml(acc.username)}" class="btn-press px-2.5 py-1 rounded-full bg-[#007aff] text-white text-[10.5px] font-bold">Add</button>`}
     </div>`;
   }).join('');
   list.querySelectorAll('[data-srv-add-person]').forEach(b => b.addEventListener('click', () => handleAddPersonToServer(b.getAttribute('data-srv-add-person'))));
@@ -2035,22 +1976,15 @@ function renderServerAddPeopleList() {
 async function handleAddPersonToServer(targetUsername) {
   const targetKey = targetUsername.toLowerCase();
   if (editingServerId) {
-    const conv = conversations.find(c => c.id === editingServerId);
-    if (!conv) return;
+    const conv = conversations.find(c => c.id === editingServerId); if (!conv) return;
     if (!Array.isArray(conv.participants)) conv.participants = [];
     if (!conv.participants.map(p => String(p).toLowerCase()).includes(targetKey)) conv.participants.push(targetKey);
     persistUserData();
     if (firebaseReady) {
       await setDoc(doc(db, COL_CONV, editingServerId), {
-        id: conv.id,
-        type: 'server',
-        isGroup: true,
-        name: conv.name || 'Server',
-        avatarDataUrl: conv.avatarDataUrl || '',
-        owner: conv.owner || currentUser.username.toLowerCase(),
-        participants: conv.participants.map(p => String(p).toLowerCase()),
-        lastActivity: Date.now(),
-        updatedAt: Date.now()
+        id: conv.id, type: 'server', isGroup: true, name: conv.name || 'Server',
+        avatarDataUrl: conv.avatarDataUrl || '', owner: conv.owner || currentUser.username.toLowerCase(),
+        participants: conv.participants.map(p => String(p).toLowerCase()), lastActivity: Date.now(), updatedAt: Date.now()
       }, { merge: true });
     }
     pushNotification(targetUsername, { type: 'server_added', from: currentUser.username, text: `@${currentUser.username} added you to ${conv.name || 'a server'}` });
@@ -2082,7 +2016,6 @@ function renderServerEditLists(conv) {
     reqList.querySelectorAll('[data-srv-req-accept]').forEach(b => b.addEventListener('click', () => handleServerJoinRequest(conv.id, b.getAttribute('data-srv-req-accept'), true)));
     reqList.querySelectorAll('[data-srv-req-decline]').forEach(b => b.addEventListener('click', () => handleServerJoinRequest(conv.id, b.getAttribute('data-srv-req-decline'), false)));
   }
-
   const memList = $('serverMembersManageList');
   const myKey = currentUser ? currentUser.username.toLowerCase() : '';
   const members = (conv.participants || []).filter(u => u !== myKey);
@@ -2090,8 +2023,7 @@ function renderServerEditLists(conv) {
   if (memList) {
     if (members.length === 0) memList.innerHTML = '<div class="text-[11.5px] text-zinc-500">No other members.</div>';
     else memList.innerHTML = members.map(uname => {
-      const acc = findAccount(uname);
-      const blob = readUserBlob(uname);
+      const acc = findAccount(uname), blob = readUserBlob(uname);
       const displayName = blob.settings.displayName || (acc ? acc.username : uname);
       const timeoutUntil = conv.timeouts && conv.timeouts[uname];
       const isTimedOut = timeoutUntil && timeoutUntil > Date.now();
@@ -2120,9 +2052,7 @@ async function handleServerJoinRequest(convId, username, accept) {
     if (!conv.participants.map(p => String(p).toLowerCase()).includes(username.toLowerCase())) conv.participants.push(username.toLowerCase());
   }
   persistUserData();
-  if (firebaseReady) {
-    await setDoc(doc(db, COL_CONV, convId), { participants: conv.participants.map(p => String(p).toLowerCase()), joinRequests: conv.joinRequests }, { merge: true });
-  }
+  if (firebaseReady) await setDoc(doc(db, COL_CONV, convId), { participants: conv.participants.map(p => String(p).toLowerCase()), joinRequests: conv.joinRequests }, { merge: true });
   renderServerEditLists(conv);
   showToast(accept ? `Accepted @${username}` : `Declined @${username}`);
 }
@@ -2130,23 +2060,11 @@ async function handleServerJoinRequest(convId, username, accept) {
 async function handleServerMemberAction(convId, username, action) {
   const conv = conversations.find(c => c.id === convId); if (!conv) return;
   const u = username.toLowerCase();
-  if (action === 'kick') {
-    conv.participants = (conv.participants || []).filter(p => String(p).toLowerCase() !== u);
-    showToast(`Kicked @${username}`);
-  } else if (action === 'ban') {
-    conv.participants = (conv.participants || []).filter(p => String(p).toLowerCase() !== u);
-    if (!Array.isArray(conv.banned)) conv.banned = [];
-    if (!conv.banned.includes(u)) conv.banned.push(u);
-    showToast(`Banned @${username}`);
-  } else if (action === 'timeout') {
-    if (!conv.timeouts) conv.timeouts = {};
-    conv.timeouts[u] = Date.now() + 10 * 60 * 1000;
-    showToast(`@${username} timed out for 10 min`);
-  }
+  if (action === 'kick') { conv.participants = (conv.participants || []).filter(p => String(p).toLowerCase() !== u); showToast(`Kicked @${username}`); }
+  else if (action === 'ban') { conv.participants = (conv.participants || []).filter(p => String(p).toLowerCase() !== u); if (!Array.isArray(conv.banned)) conv.banned = []; if (!conv.banned.includes(u)) conv.banned.push(u); showToast(`Banned @${username}`); }
+  else if (action === 'timeout') { if (!conv.timeouts) conv.timeouts = {}; conv.timeouts[u] = Date.now() + 10 * 60 * 1000; showToast(`@${username} timed out for 10 min`); }
   persistUserData();
-  if (firebaseReady) {
-    await setDoc(doc(db, COL_CONV, convId), { participants: conv.participants, banned: conv.banned || [], timeouts: conv.timeouts || {} }, { merge: true });
-  }
+  if (firebaseReady) await setDoc(doc(db, COL_CONV, convId), { participants: conv.participants, banned: conv.banned || [], timeouts: conv.timeouts || {} }, { merge: true });
   renderServerEditLists(conv);
 }
 
@@ -2190,17 +2108,11 @@ async function saveServerScreen() {
   const myKey = currentUser.username.toLowerCase();
   if (editingServerId) {
     const conv = conversations.find(c => c.id === editingServerId); if (!conv) return;
-    conv.name = name;
-    conv.avatarDataUrl = selectedServerAvatarDataUrl;
+    conv.name = name; conv.avatarDataUrl = selectedServerAvatarDataUrl;
     persistUserData();
-    if (firebaseReady) {
-      await setDoc(doc(db, COL_CONV, conv.id), {
-        name, avatarDataUrl: selectedServerAvatarDataUrl, participants: (conv.participants || []).map(p => String(p).toLowerCase()), updatedAt: Date.now()
-      }, { merge: true });
-    }
-    serverScreen.classList.add('hidden');
-    chatRoomScreen.classList.remove('hidden');
-    renderMessages();
+    if (firebaseReady) await setDoc(doc(db, COL_CONV, conv.id), { name, avatarDataUrl: selectedServerAvatarDataUrl, participants: (conv.participants || []).map(p => String(p).toLowerCase()), updatedAt: Date.now() }, { merge: true });
+    serverScreen.classList.add('hidden'); chatRoomScreen.classList.remove('hidden');
+    renderMessages(); renderServersFloating();
     showToast('Server updated');
   } else {
     const convId = 'srv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
@@ -2212,8 +2124,7 @@ async function saveServerScreen() {
       participants, messages: [], unreadCount: 0, lastActivity: Date.now(), timeLabel: '',
       pinned: false, joinRequests: [], banned: [], timeouts: {}
     };
-    conversations.push(conv);
-    convMessages[convId] = [];
+    conversations.push(conv); convMessages[convId] = [];
     if (firebaseReady) {
       await setDoc(doc(db, COL_CONV, convId), {
         id: convId, type: 'server', isGroup: true, name,
@@ -2234,12 +2145,10 @@ async function saveServerScreen() {
   }
 }
 
-/* ===== Tabs ===== */
+/* ===== Tabs & Filters ===== */
 function updateSlidingLine(tab) {
-  const line = $('navSlidingLine'), nav = $('bottomNav');
-  if (!line || !nav) return;
-  const btn = nav.querySelector(`.nav-tab-btn[data-tab="${tab}"]`);
-  if (!btn) return;
+  const line = $('navSlidingLine'), nav = $('bottomNav'); if (!line || !nav) return;
+  const btn = nav.querySelector(`.nav-tab-btn[data-tab="${tab}"]`); if (!btn) return;
   const icon = btn.querySelector('.tab-icon');
   const navRect = nav.getBoundingClientRect();
   const iconRect = icon ? icon.getBoundingClientRect() : btn.getBoundingClientRect();
@@ -2271,6 +2180,24 @@ function switchTab(tab) {
 window.switchTab = switchTab;
 document.querySelectorAll('.nav-tab-btn').forEach(btn => btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab'))));
 window.addEventListener('resize', () => updateSlidingLine(activeTab));
+
+/* Explicit filter tab clicks */
+function setChatFilter(filter) {
+  currentFilter = filter;
+  document.querySelectorAll('.filter-pill-btn').forEach(b => {
+    const isActive = b.getAttribute('data-filter') === currentFilter;
+    b.className = isActive
+      ? 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white dark:text-black'
+      : 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300';
+  });
+  renderConversationList();
+}
+document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+  btn.addEventListener('click', (e) => {
+    e.preventDefault();
+    setChatFilter(btn.getAttribute('data-filter'));
+  });
+});
 
 function renderConversationList() {
   if (!dmConversationsList) return;
@@ -2316,8 +2243,8 @@ function renderConversationList() {
     const timeLabel = conv.timeLabel || formatTime(conv.lastActivity);
     const unread = conv.unreadCount || 0;
     return `<div class="chat-row-item" data-conv-id="${conv.id}">
-      <div class="avatar-circle w-12 h-12 rounded-full bg-black/5 dark:bg-white/10 relative">
-        ${avatarHtml}
+      <div class="relative w-12 h-12 shrink-0">
+        <div class="w-full h-full rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center overflow-hidden">${avatarHtml}</div>
         ${unread > 0 ? `<span class="icon-badge absolute -top-0.5 -right-0.5 bg-[#007aff] text-white">${unread > 99 ? '99+' : unread}</span>` : ''}
       </div>
       <div class="flex-1 min-w-0">
@@ -2409,22 +2336,38 @@ function renderMessages() {
   const conv = conversations.find(c => c.id === activeConversationId);
   const myKey = currentUser ? currentUser.username.toLowerCase() : '';
   const isOwner = conv && (conv.owner || '').toLowerCase() === myKey;
+
   if (conv) {
     $('chatRoomTitle').textContent = conv.isGroup ? (conv.name || 'Server') : (conv.peerDisplayName || conv.peerUsername || 'Chat');
     $('chatRoomSubtitle').textContent = conv.isGroup ? `${(conv.participants || []).length} members` : (conv.peerUsername ? '@' + conv.peerUsername : '');
+
+    const avWrap = $('chatRoomAvatarWrap'), avImg = $('chatRoomAvatarImg'), avInit = $('chatRoomAvatarInitials');
+    if (conv.isGroup) {
+      if (conv.avatarDataUrl) { avImg.src = conv.avatarDataUrl; avImg.classList.remove('hidden'); avInit.classList.add('hidden'); }
+      else { avImg.classList.add('hidden'); avInit.classList.remove('hidden'); avInit.textContent = getInitials(conv.name || 'S'); }
+    } else {
+      const peerBlob = conv.peerUsername ? readUserBlob(conv.peerUsername) : null;
+      if (peerBlob && peerBlob.settings.avatarDataUrl) { avImg.src = peerBlob.settings.avatarDataUrl; avImg.classList.remove('hidden'); avInit.classList.add('hidden'); }
+      else { avImg.classList.add('hidden'); avInit.classList.remove('hidden'); avInit.textContent = getInitials(conv.peerDisplayName || conv.peerUsername || '?'); }
+    }
+
+    // Strictly only owner sees edit icon, and keep small
     $('editServerBtn').classList.toggle('hidden', !(conv.isServer && isOwner));
     $('editServerBtn').classList.toggle('flex', conv.isServer && isOwner);
     $('chatRoomAddMembersIconBtn').classList.toggle('hidden', !conv.isGroup);
     $('chatRoomAddMembersIconBtn').classList.toggle('flex', !!conv.isGroup);
+
     if (conv.call && conv.call.active) {
       $('joinCallBanner').classList.remove('hidden');
       $('joinCallBannerText').textContent = `Call started by @${conv.call.startedBy || 'Someone'}`;
     } else $('joinCallBanner').classList.add('hidden');
   }
+
   if (msgs.length === 0) {
     messagesList.innerHTML = '<div class="text-center text-xs text-zinc-400 dark:text-zinc-500 py-10">No messages yet. Say hi!</div>';
     return;
   }
+
   messagesList.innerHTML = msgs.map(m => {
     const isMe = (m.senderLower || '') === myKey;
     const time = formatTime(m.timestamp);
@@ -2432,9 +2375,10 @@ function renderMessages() {
     const senderBlob = m.sender ? readUserBlob(m.sender) : null;
     const senderName = (senderBlob && senderBlob.settings.displayName) || (senderAcc && senderAcc.displayName) || m.sender || 'Member';
     const sColor = senderColor(m.sender || senderName);
+    // Bigger round profile picture when texting
     const avatarHtml = senderBlob && senderBlob.settings.avatarDataUrl
       ? `<img src="${senderBlob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-      : `<span class="text-[10px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(senderName)}</span>`;
+      : `<span class="text-[13px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(senderName)}</span>`;
     let statusMark = '';
     if (isMe) {
       if (m.status === 'seen') statusMark = '<span class="text-[#007aff] font-bold">✓✓</span>';
@@ -2446,20 +2390,29 @@ function renderMessages() {
     else if (m.type === 'video' && m.mediaUrl) bodyHtml = `<video src="${m.mediaUrl}" controls class="rounded-xl max-w-[220px] max-h-[220px]"></video>`;
     else if (m.type === 'file') bodyHtml = `<a href="${m.mediaUrl || '#'}" download="${escapeHtml(m.fileName || 'file')}" class="underline text-[13px] font-semibold flex items-center gap-1.5"><svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/></svg>${escapeHtml(m.fileName || 'File')}</a>`;
     else bodyHtml = escapeHtml(m.text || '');
+
     const reaction = m.reaction ? `<div class="inline-flex items-center justify-center mt-1 px-1.5 py-0.5 rounded-full bg-white dark:bg-[#2c2c2e] border border-black/10 dark:border-white/15 shadow-sm text-[11px]">${escapeHtml(m.reaction)}</div>` : '';
+
     return `<div class="flex ${isMe ? 'justify-end' : 'justify-start'} items-end gap-2 group" data-msg-id="${m.id}">
-      ${!isMe ? `<div class="avatar-circle w-8 h-8 rounded-full bg-black/10 dark:bg-white/15 mb-4">${avatarHtml}</div>` : ''}
+      ${!isMe ? `<div class="w-11 h-11 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center shrink-0 mb-3">${avatarHtml}</div>` : ''}
       <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'} max-w-[78%]">
-        <button type="button" data-open-profile="${escapeHtml(m.sender || '')}" class="text-[11.5px] font-extrabold mb-0.5 hover:underline" style="color:${isMe ? '#007aff' : sColor};">${escapeHtml(senderName)}</button>
+        <button type="button" data-open-profile="${escapeHtml(m.sender || '')}" class="text-[12px] font-extrabold mb-0.5 hover:underline" style="color:${isMe ? '#007aff' : sColor};">${escapeHtml(senderName)}</button>
         <div class="rounded-[18px] ${isMe ? 'rounded-br-[5px] text-white' : 'rounded-bl-[5px] bg-white dark:bg-white text-zinc-900 border border-black/[0.08]'} px-3.5 py-2 text-[14px] leading-snug shadow-xs cursor-pointer" style="${isMe ? 'background:#007aff;' : ''}">${bodyHtml}</div>
         ${reaction}
         <div class="flex items-center gap-1 mt-1 text-[10px] text-zinc-400">${statusMark} <span>${time}</span></div>
       </div>
-      ${isMe ? `<div class="avatar-circle w-8 h-8 rounded-full bg-black/10 dark:bg-white/15 mb-4"><span class="text-[10px] font-bold">${getInitials(userSettings.displayName || currentUser.username)}</span></div>` : ''}
+      ${isMe ? `<div class="w-11 h-11 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center shrink-0 mb-3"><span class="text-[13px] font-bold">${getInitials(userSettings.displayName || currentUser.username)}</span></div>` : ''}
     </div>`;
   }).join('');
   messagesList.scrollTop = messagesList.scrollHeight;
 }
+
+$('chatRoomHeaderProfileBtn').addEventListener('click', () => {
+  const conv = conversations.find(c => c.id === activeConversationId);
+  if (!conv) return;
+  if (conv.isGroup) openServerProfileModal(conv.id);
+  else if (conv.peerUsername) openProfile(conv.peerUsername);
+});
 
 messagesList.addEventListener('click', (e) => {
   const prof = e.target.closest('[data-open-profile]');
@@ -2496,7 +2449,6 @@ async function sendMessage(text, type = 'text', extra = {}) {
   convMessages[activeConversationId] = [...(convMessages[activeConversationId] || []), msg];
   conv.lastActivity = msg.timestamp; conv.timeLabel = formatTime(msg.timestamp);
   renderMessages(); renderConversationList(); persistUserData();
-  SoundEngine.playSend();
   await writeSharedMessages(conv, convMessages[activeConversationId]);
   msg.status = 'delivered';
   await writeSharedMessages(conv, convMessages[activeConversationId]);
@@ -2535,7 +2487,7 @@ $('chatPinMsgBtn').addEventListener('click', async () => {
 $('chatRoomAddMembersIconBtn').addEventListener('click', () => {
   const conv = conversations.find(c => c.id === activeConversationId); if (!conv) return;
   const list = $('groupAddFriendsList'); const myKey = currentUser.username.toLowerCase();
-  const people = _accountsCache.filter(a => a.username.toLowerCase() !== myKey && !(conv.participants || []).includes(a.username.toLowerCase()));
+  const people = _accountsCache.filter(a => a.username.toLowerCase() !== myKey && !(conv.participants || []).map(p => String(p).toLowerCase()).includes(a.username.toLowerCase()));
   if (people.length === 0) list.innerHTML = '<div class="text-xs text-zinc-500 text-center py-6">Everyone is already here.</div>';
   else list.innerHTML = people.map(acc => {
     const blob = readUserBlob(acc.username); const name = blob.settings.displayName || acc.displayName || acc.username;
@@ -2551,7 +2503,15 @@ $('groupAddFriendsList').addEventListener('click', async (e) => {
   if (!Array.isArray(conv.participants)) conv.participants = [];
   if (!conv.participants.map(p => String(p).toLowerCase()).includes(low)) {
     conv.participants.push(low);
-    if (firebaseReady) await setDoc(doc(db, COL_CONV, conv.id), { participants: conv.participants.map(p => String(p).toLowerCase()) }, { merge: true });
+    if (firebaseReady) {
+      await setDoc(doc(db, COL_CONV, conv.id), {
+        id: conv.id, isGroup: true, type: conv.isServer ? 'server' : 'group',
+        name: conv.name || 'Group', avatarDataUrl: conv.avatarDataUrl || '',
+        owner: conv.owner || currentUser.username.toLowerCase(),
+        participants: conv.participants.map(p => String(p).toLowerCase()), lastActivity: Date.now()
+      }, { merge: true });
+    }
+    pushNotification(uname, { type: 'server_added', from: currentUser.username, text: `@${currentUser.username} added you to ${conv.name || 'a group'}` });
     persistUserData(); renderMessages(); $('groupAddFriendsModal').classList.add('hidden'); showToast(`Added @${uname}`);
   }
 });
@@ -2589,7 +2549,7 @@ async function startCallInCurrentConv() {
   activeCallConvId = conv.id;
   conv.call = { active: true, startedBy: currentUser.username, startedAt: Date.now(), participants: [currentUser.username.toLowerCase()] };
   if (firebaseReady) await setDoc(doc(db, COL_CONV, conv.id), { call: conv.call }, { merge: true });
-  persistUserData(); SoundEngine.playCall(); openCallOverlay(conv);
+  persistUserData(); openCallOverlay(conv);
 }
 async function joinActiveCall() {
   const conv = conversations.find(c => c.id === activeConversationId); if (!conv || !conv.call || !conv.call.active) return;
@@ -2597,7 +2557,7 @@ async function joinActiveCall() {
   if (!Array.isArray(conv.call.participants)) conv.call.participants = [];
   if (!conv.call.participants.includes(currentUser.username.toLowerCase())) conv.call.participants.push(currentUser.username.toLowerCase());
   if (firebaseReady) await setDoc(doc(db, COL_CONV, conv.id), { call: conv.call }, { merge: true });
-  SoundEngine.playCall(); openCallOverlay(conv);
+  openCallOverlay(conv);
 }
 async function openCallOverlay(conv) {
   callOverlay.classList.remove('hidden');
@@ -2605,7 +2565,7 @@ async function openCallOverlay(conv) {
   callStartedAt = Date.now(); clearInterval(callTimerInterval);
   callTimerInterval = setInterval(() => { const sec = Math.floor((Date.now() - callStartedAt) / 1000); $('callTimer').textContent = `${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`; }, 500);
   renderCallGrid(conv);
-  try { localCallStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); showToast('Microphone connected'); } catch(e) { showToast('Mic permission unavailable — call still active'); }
+  try { localCallStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false }); } catch(e) {}
 }
 function renderCallGrid(conv) {
   const grid = $('callGrid'); const participants = (conv.call && conv.call.participants) ? conv.call.participants : [currentUser.username.toLowerCase()];
@@ -2643,6 +2603,7 @@ function renderCallsHistory() {
   list.querySelectorAll('[data-join-call-conv]').forEach(b => b.addEventListener('click', () => { const cid = b.getAttribute('data-join-call-conv'); openConversation(cid).then(() => joinActiveCall()); }));
 }
 
+/* Notifications */
 $('notifBtn').addEventListener('click', (e) => { e.stopPropagation(); renderNotifications(); $('notifDropdown').classList.toggle('hidden'); });
 document.addEventListener('click', (e) => { if (!e.target.closest('#notifDropdown') && !e.target.closest('#notifBtn')) { if ($('notifDropdown')) $('notifDropdown').classList.add('hidden'); } });
 $('clearNotifBtn').addEventListener('click', () => { userSettings.notifications = (userSettings.notifications || []).map(n => Object.assign({}, n, { read: true })); persistUserData(); renderNotifications(); syncProfileSettingsUI(); });
@@ -2650,28 +2611,26 @@ function renderNotifications() {
   const list = $('notifList'); if (!list) return;
   const notifs = userSettings.notifications || [];
   if (notifs.length === 0) { list.innerHTML = '<div class="text-center text-xs text-zinc-500 py-6">No notifications yet</div>'; return; }
-  list.innerHTML = notifs.slice(0, 20).map(n => `<div class="flex items-start gap-2.5 p-2.5 rounded-xl ${n.read ? '' : 'bg-[#007aff]/8'}"><div class="avatar-circle w-8 h-8 rounded-full bg-[#007aff]/15 text-[#007aff] text-[12px] font-bold shrink-0">${getInitials(n.from || '?')}</div><div class="min-w-0"><div class="text-[12.5px] font-semibold leading-snug">${escapeHtml(n.text || '')}</div><div class="text-[10px] text-zinc-500 mt-0.5">${formatTime(n.timestamp)}</div></div></div>`).join('');
+  list.innerHTML = notifs.slice(0, 20).map(n => `<div class="flex items-start gap-2.5 p-2.5 rounded-xl ${n.read ? '' : 'bg-[#007aff]/10'}"><div class="avatar-circle w-8 h-8 rounded-full bg-[#007aff]/15 text-[#007aff] text-[12px] font-bold shrink-0">${getInitials(n.from || '?')}</div><div class="min-w-0"><div class="text-[12.5px] font-semibold leading-snug">${escapeHtml(n.text || '')}</div><div class="text-[10px] text-zinc-500 mt-0.5">${formatTime(n.timestamp)}</div></div></div>`).join('');
 }
 
+/* Settings */
 function openSubSettings(name) {
   settingsSubScreen.classList.remove('hidden');
-  ['account','appearance','audio','privacy','security','chat'].forEach(k => {
+  ['account','appearance','privacy','security'].forEach(k => {
     const el = $('sub' + k.charAt(0).toUpperCase() + k.slice(1) + 'View'); if (el) el.classList.add('hidden');
   });
   $('subSettingsTitle').textContent = name.charAt(0).toUpperCase() + name.slice(1);
   if (name === 'account') $('subAccountView').classList.remove('hidden');
   if (name === 'appearance') { $('subAppearanceView').classList.remove('hidden'); renderFontPickers(); }
-  if (name === 'audio') { $('subAudioView').classList.remove('hidden'); syncAudioSettingsUI(); }
   if (name === 'privacy') $('subPrivacyView').classList.remove('hidden');
   if (name === 'security') { $('subSecurityView').classList.remove('hidden'); renderAddedAccounts(); }
-  if (name === 'chat') $('subChatView').classList.remove('hidden');
 }
 $('backFromSubSettingsBtn').addEventListener('click', () => settingsSubScreen.classList.add('hidden'));
 document.querySelectorAll('[data-open-subsettings]').forEach(btn => btn.addEventListener('click', () => openSubSettings(btn.getAttribute('data-open-subsettings'))));
 $('closeSettingsBtn').addEventListener('click', () => { settingsScreen.classList.add('hidden'); mainScreen.classList.remove('hidden'); });
 $('openSettingsBtn').addEventListener('click', () => { mainScreen.classList.add('hidden'); settingsScreen.classList.remove('hidden'); settingsScreen.classList.add('screen-enter'); syncProfileSettingsUI(); });
 
-/* Edit profile picture in Account settings */
 $('accChangePhotoBtn').addEventListener('click', () => $('accPhotoInput').click());
 $('accPhotoInput').addEventListener('change', (e) => {
   const file = e.target.files[0]; if (!file) return;
@@ -2693,18 +2652,6 @@ function renderFontPickers() {
     cf.querySelectorAll('[data-chat-font]').forEach(b => b.addEventListener('click', () => { userSettings.chatFont = b.getAttribute('data-chat-font'); applyUserSettings(); persistUserData(); renderFontPickers(); }));
   }
 }
-
-function syncAudioSettingsUI() {
-  if ($('audioAllToggle')) $('audioAllToggle').checked = userSettings.audioEnabled !== false;
-  if ($('audioClickToggle')) $('audioClickToggle').checked = userSettings.audioClicks !== false;
-  if ($('audioMsgToggle')) $('audioMsgToggle').checked = userSettings.audioMessages !== false;
-  if ($('audioVolumeSlider')) $('audioVolumeSlider').value = String(userSettings.audioVolume || 80);
-  if ($('audioVolLabel')) $('audioVolLabel').textContent = `${userSettings.audioVolume || 80}%`;
-}
-$('audioAllToggle').addEventListener('change', () => { userSettings.audioEnabled = $('audioAllToggle').checked; applyUserSettings(); persistUserData(); });
-$('audioClickToggle').addEventListener('change', () => { userSettings.audioClicks = $('audioClickToggle').checked; applyUserSettings(); persistUserData(); });
-$('audioMsgToggle').addEventListener('change', () => { userSettings.audioMessages = $('audioMsgToggle').checked; applyUserSettings(); persistUserData(); });
-$('audioVolumeSlider').addEventListener('input', () => { userSettings.audioVolume = Number($('audioVolumeSlider').value); $('audioVolLabel').textContent = `${userSettings.audioVolume}%`; applyUserSettings(); persistUserData(); });
 
 function syncProfileSettingsUI() {
   const name = userSettings.displayName || (currentUser ? currentUser.username : '');
@@ -2729,6 +2676,7 @@ function syncProfileSettingsUI() {
   if ($('visFriendsCheck')) $('visFriendsCheck').checked = !!v.friends;
   if ($('visFollowersCheck')) $('visFollowersCheck').checked = !!v.followers;
   if ($('visFollowingCheck')) $('visFollowingCheck').checked = !!v.following;
+
   const pending = (userSettings.friendRequestsReceived || []).length;
   if ($('requestsBadge')) { $('requestsBadge').textContent = String(pending); $('requestsBadge').classList.toggle('hidden', pending === 0); }
   const unreadNotifs = (userSettings.notifications || []).filter(n => !n.read).length;
@@ -2785,7 +2733,7 @@ $('deleteAccountBtn').addEventListener('click', async () => {
   } catch(e) { showToast('Delete failed: ' + (e.message || 'permission')); }
 });
 
-/* ===== Server Screen Events ===== */
+/* Server Screen Events */
 $('openCreateServerBtn').addEventListener('click', openCreateServerScreen);
 $('closeServerScreenBtn').addEventListener('click', () => { serverScreen.classList.add('hidden'); mainScreen.classList.remove('hidden'); });
 $('saveServerBtn').addEventListener('click', saveServerScreen);
@@ -2821,7 +2769,6 @@ $('leaveServerBtn').addEventListener('click', async () => {
 $('friendsAddRemoveIconBtn').addEventListener('click', () => setSocialTab('find'));
 $('logoBtn').addEventListener('click', () => switchTab('chats'));
 
-/* Auto-login on load (remain signed in after reset) */
 async function tryAutoLogin() {
   const saved = localStorage.getItem(SESSION_KEY);
   if (!saved) return;
@@ -2830,18 +2777,13 @@ async function tryAutoLogin() {
     await loadAccountsFromFirestore();
     let acc = findAccount(saved);
     if (!acc) acc = await fetchAccountFromFirestore(saved);
-    if (acc) {
-      await signInUser(acc);
-    } else {
-      localStorage.removeItem(SESSION_KEY);
-    }
+    if (acc) await signInUser(acc);
+    else localStorage.removeItem(SESSION_KEY);
   } catch(e) { console.warn('Auto login failed:', e); }
 }
 
-/* Init */
 syncThemeIcon();
-setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
-setTimeout(() => updateSlidingLine(activeTab), 300);
+setTimeout(() => updateSlidingLine(activeTab), 250);
 window.addEventListener('load', () => updateSlidingLine(activeTab));
 tryAutoLogin();
 </script>
