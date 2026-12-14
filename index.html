@@ -720,23 +720,22 @@
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
         import { initializeFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
-        // ⚠️ REPLACE these with your real Firebase config values.
- const firebaseConfig = {
-  apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
-  authDomain: "owlin-1e103.firebaseapp.com",
-  projectId: "owlin-1e103",
-  storageBucket: "owlin-1e103.firebasestorage.app",
-  messagingSenderId: "820630752084",
-  appId: "1:820630752084:web:2ea5a75dbc76af84a2d6c1",
-  measurementId: "G-MYDB5C9LLE"
-};
+        const firebaseConfig = {
+            apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
+            authDomain: "owlin-1e103.firebaseapp.com",
+            projectId: "owlin-1e103",
+            storageBucket: "owlin-1e103.firebasestorage.app",
+            messagingSenderId: "820630752084",
+            appId: "1:820630752084:web:2ea5a75dbc76af84a2d6c1",
+            measurementId: "G-MYDB5C9LLE"
+        };
 
         let app = null;
         let db = null;
         let firebaseReady = false;
         try {
             app = initializeApp(firebaseConfig);
-           db = initializeFirestore(app, { experimentalForceLongPolling: true });
+            db = initializeFirestore(app, { experimentalForceLongPolling: true });
             firebaseReady = true;
         } catch (e) {
             console.error('Firebase init failed:', e);
@@ -748,9 +747,11 @@
            Helpers
         ========================================================= */
         const $ = (id) => document.getElementById(id);
+
         function escapeHtml(str) {
             return String(str == null ? '' : str).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
         }
+
         let toastTimer = null;
         function showToast(msg) {
             const t = $('chatToast');
@@ -760,19 +761,25 @@
             clearTimeout(toastTimer);
             toastTimer = setTimeout(() => t.classList.add('opacity-0', 'pointer-events-none'), 2000);
         }
+
         function getInitials(name) {
             return (name || '?').trim().split(/\s+/).slice(0, 2).map((w) => w[0] || '').join('').toUpperCase() || '?';
         }
+
         function hexToRgba(hex, alpha) {
             let r = parseInt(hex.slice(1, 3), 16) || 0,
                 g = parseInt(hex.slice(3, 5), 16) || 0,
                 b = parseInt(hex.slice(5, 7), 16) || 0;
             return `rgba(${r}, ${g}, ${b}, ${alpha})`;
         }
+
         function formatTime(ts) {
+            if (!ts) return '';
             const d = new Date(ts);
+            if (isNaN(d.getTime())) return '';
             return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         }
+
         document.addEventListener('click', (e) => {
             const btn = e.target.closest('.btn-press');
             if (!btn) return;
@@ -792,6 +799,7 @@
         ========================================================= */
         const SESSION_KEY = 'chatbox_session_v1';
         const ACCOUNTS_CACHE_KEY = 'chatbox_accounts_cache_v2';
+        const ADDED_ACCOUNTS_KEY = 'chatbox_added_accounts_v1';
 
         let _accountsCache = [];
         let _userDataCache = {}; // key = lowercase username, value = { settings, conversations, createdServers }
@@ -837,7 +845,6 @@
             const snap = await getDoc(doc(db, 'accounts', username.toLowerCase()));
             if (!snap.exists()) return null;
             const acc = snap.data();
-            // Update local cache
             const idx = _accountsCache.findIndex(a => a.username.toLowerCase() === username.toLowerCase());
             if (idx === -1) _accountsCache.push(acc);
             else _accountsCache[idx] = acc;
@@ -855,11 +862,12 @@
         }
 
         function loadAccounts() { return _accountsCache; }
+
         function findAccountCached(username) {
             const u = String(username || '').trim().toLowerCase();
             return _accountsCache.find(a => a.username.toLowerCase() === u) || null;
         }
-        const findAccount = findAccountCached; // sync version used everywhere
+        const findAccount = findAccountCached;
 
         async function hashPassword(pw) {
             const text = 'chatbox:' + pw;
@@ -907,8 +915,9 @@
            State
         ========================================================= */
         let currentUser = null;
+        let currentAccount = null;
         let userSettings = defaultSettings('user');
-        let conversations = [];
+        let conversations = [];           // metadata entries only (messages live in shared docs)
         let createdServers = [];
 
         let activeConversationId = null;
@@ -923,13 +932,28 @@
         let isShiftPressed = false;
         let viewingProfileUsername = null;
 
+        // Shared-message state
+        const convMessages = {};              // convId -> messages[]
+        const sharedConvUnsubs = new Map();   // convId -> unsubscribe fn
+        const seenMsgIds = new Set();
+
         const VERIFIED_MIN_FOLLOWERS = 50000;
+
+        function dmId(a, b) {
+            const arr = [String(a || '').toLowerCase(), String(b || '').toLowerCase()].sort();
+            return 'dm_' + arr.join('__');
+        }
 
         function persistUserData() {
             if (!currentUser) return;
+            const convsToSave = conversations.map(c => {
+                const copy = Object.assign({}, c);
+                delete copy.messages;
+                return copy;
+            });
             _userDataCache[currentUser.username.toLowerCase()] = {
                 settings: userSettings,
-                conversations,
+                conversations: convsToSave,
                 createdServers
             };
             clearTimeout(_saveTimer);
@@ -938,7 +962,7 @@
                 try {
                     await writeUserDataToFirestore(currentUser.username, {
                         settings: userSettings,
-                        conversations,
+                        conversations: convsToSave,
                         createdServers
                     });
                 } catch (e) { console.warn('Save failed:', e); }
@@ -977,14 +1001,12 @@
             syncProfileSettingsUI();
         }
 
-        /* Unfriend only touches friends[]. Follow graph untouched. */
         async function toggleFriend(targetUsername) {
             if (!currentUser) return;
             const target = String(targetUsername || '').trim();
             if (!target) return;
             if (target.toLowerCase() === currentUser.username.toLowerCase()) return;
 
-            // Refresh target from Firestore for freshness
             try { await fetchUserDataFromFirestore(target); } catch (e) {}
             const targetAcc = findAccount(target);
             if (!targetAcc) { showToast('Account not found'); return; }
@@ -1038,6 +1060,7 @@
         const authTabSignup = $('authTabSignup');
         const authSubtitle = $('authSubtitle');
 
+        const settingsMainBody = settingsScreen ? settingsScreen.children[1] : null;
         const settingsSubScreen = $('settingsSubScreen');
         const subSettingsTitle = $('subSettingsTitle');
         const subAccountView = $('subAccountView');
@@ -1068,6 +1091,8 @@
         const chatsTopExtras = $('chatsTopExtras');
         const chatsListContainer = $('chatsListContainer');
         const otherTabEmptyState = $('otherTabEmptyState');
+        const otherTabEmptyHero = $('otherTabEmptyHero');
+        const centerText = $('centerText');
         const communitiesServersSection = $('communitiesServersSection');
         const createdServersList = $('createdServersList');
         const createServerBtnWrap = $('createServerBtnWrap');
@@ -1091,6 +1116,7 @@
             if (!el) return;
             el.innerHTML = document.documentElement.classList.contains('dark') ? SUN_SVG : MOON_SVG;
         }
+
         function applyUserSettings() {
             const isDark = (userSettings.theme || 'dark') === 'dark';
             document.documentElement.classList.toggle('dark', isDark);
@@ -1134,6 +1160,17 @@
         authTabSignin.addEventListener('click', () => setAuthMode('signin'));
         authTabSignup.addEventListener('click', () => setAuthMode('signup'));
 
+        function getAddedAccounts() {
+            try { return JSON.parse(localStorage.getItem(ADDED_ACCOUNTS_KEY) || '[]'); } catch (e) { return []; }
+        }
+        function addAddedAccount(u) {
+            const arr = getAddedAccounts();
+            if (!arr.some(x => x.toLowerCase() === u.toLowerCase())) {
+                arr.push(u);
+                try { localStorage.setItem(ADDED_ACCOUNTS_KEY, JSON.stringify(arr)); } catch (e) {}
+            }
+        }
+
         function renderSavedAccountChips() {
             const wrap = $('savedAccountsWrap');
             const chips = $('savedAccountsChips');
@@ -1157,6 +1194,7 @@
 
         function showAuthScreen(message) {
             currentUser = null;
+            currentAccount = null;
             authScreen.classList.remove('hidden');
             mainScreen.classList.add('hidden');
             chatRoomScreen.classList.add('hidden');
@@ -1250,13 +1288,15 @@
 
         async function signInUser(account) {
             currentUser = { username: account.username, displayName: account.displayName || account.username };
+            currentAccount = account;
             localStorage.setItem(SESSION_KEY, account.username);
+            addAddedAccount(account.username);
 
-            // Fetch fresh user data
             try {
                 const blob = await fetchUserDataFromFirestore(account.username);
                 if (blob) _userDataCache[account.username.toLowerCase()] = blob;
             } catch (e) { console.warn('fetch userdata failed:', e); }
+            try { await loadAccountsFromFirestore(); } catch (e) {}
 
             const userBlob = readUserBlob(account.username);
             userSettings = userBlob.settings;
@@ -1282,6 +1322,7 @@
             syncProfileSettingsUI();
             renderConversationList();
             renderAddedAccounts();
+            syncConversationSubscriptions();
             switchTab('chats');
 
             authScreen.classList.add('hidden');
@@ -1293,9 +1334,13 @@
             profileModal.classList.add('hidden');
             mainScreen.classList.add('animate-frame-enter');
 
+            setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
             attachRealtimeSync();
         }
 
+        /* =========================================================
+           Realtime sync
+        ========================================================= */
         function attachRealtimeSync() {
             if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
             if (!currentUser || !firebaseReady) return;
@@ -1323,6 +1368,7 @@
 
                 applyUserSettings();
                 syncProfileSettingsUI();
+                syncConversationSubscriptions();
                 renderConversationList();
                 renderCreatedServersInCommunities();
                 if (activeConversationId) renderMessages();
@@ -1331,10 +1377,137 @@
             }, (err) => console.warn('Realtime sync error:', err));
         }
 
+        function unsubscribeAllConversations() {
+            sharedConvUnsubs.forEach((unsub) => { try { unsub(); } catch (e) {} });
+            sharedConvUnsubs.clear();
+            Object.keys(convMessages).forEach(k => delete convMessages[k]);
+            seenMsgIds.clear();
+        }
+
+        function syncConversationSubscriptions() {
+            if (!currentUser || !firebaseReady) return;
+            sharedConvUnsubs.forEach((unsub, id) => {
+                if (!conversations.some(c => c.id === id)) {
+                    try { unsub(); } catch (e) {}
+                    sharedConvUnsubs.delete(id);
+                    delete convMessages[id];
+                }
+            });
+            conversations.forEach(c => subscribeConversation(c.id));
+        }
+
+        function subscribeConversation(convId) {
+            if (!firebaseReady || !convId) return;
+            if (sharedConvUnsubs.has(convId)) return;
+
+            let first = true;
+            const unsub = onSnapshot(doc(db, 'conversations', convId), (snap) => {
+                if (!snap.exists()) return;
+                const data = snap.data();
+                const msgs = Array.isArray(data.messages) ? data.messages : [];
+                convMessages[convId] = msgs;
+
+                const conv = conversations.find(c => c.id === convId);
+                if (conv) {
+                    const last = msgs[msgs.length - 1];
+                    if (last) {
+                        conv.lastActivity = last.timestamp || Date.now();
+                        conv.timeLabel = formatTime(last.timestamp);
+                    }
+                    if (data.pinnedMessageId !== undefined) conv.pinnedMessageId = data.pinnedMessageId;
+
+                    if (first) {
+                        msgs.forEach(m => seenMsgIds.add(m.id));
+                        first = false;
+                        const last = msgs[msgs.length - 1];
+                        if (last && (last.senderLower || '') !== (currentUser ? currentUser.username.toLowerCase() : '') && activeConversationId !== convId) {
+                            conv.unreadCount = Math.max(conv.unreadCount || 0, 1);
+                        }
+                    } else {
+                        let unreadAdd = 0;
+                        msgs.forEach(m => {
+                            if (seenMsgIds.has(m.id)) return;
+                            seenMsgIds.add(m.id);
+                            if ((m.senderLower || '') !== (currentUser ? currentUser.username.toLowerCase() : '')) unreadAdd++;
+                        });
+                        if (unreadAdd > 0 && activeConversationId !== convId) {
+                            conv.unreadCount = (conv.unreadCount || 0) + unreadAdd;
+                        }
+                    }
+
+                    if (activeConversationId === convId) {
+                        conv.unreadCount = 0;
+                        renderMessages();
+                    }
+                    renderConversationList();
+                    persistUserData();
+                } else if (activeConversationId === convId) {
+                    renderMessages();
+                }
+            }, (err) => console.warn('Conversation sync error:', err));
+
+            sharedConvUnsubs.set(convId, unsub);
+        }
+
+        async function ensureSharedConversation(convId, participants) {
+            if (!firebaseReady) return;
+            try {
+                const ref = doc(db, 'conversations', convId);
+                const snap = await getDoc(ref);
+                if (!snap.exists()) {
+                    await setDoc(ref, {
+                        id: convId,
+                        participants,
+                        messages: [],
+                        lastActivity: Date.now(),
+                        updatedAt: Date.now()
+                    });
+                }
+            } catch (e) { console.warn('ensureSharedConversation failed:', e); }
+        }
+
+        async function writeSharedMessages(conv, msgs) {
+            if (!firebaseReady || !conv) return;
+            try {
+                const participants = conv.participants || [
+                    currentUser ? currentUser.username.toLowerCase() : '',
+                    (conv.peerUsername || '').toLowerCase()
+                ].filter(Boolean);
+                await setDoc(doc(db, 'conversations', conv.id), {
+                    id: conv.id,
+                    participants,
+                    messages: msgs,
+                    lastActivity: Date.now(),
+                    updatedAt: Date.now()
+                }, { merge: true });
+            } catch (e) {
+                console.warn('Shared write failed:', e);
+                showToast('Could not sync message');
+            }
+        }
+
+        async function addConversationEntryForPeer(peerUsername, entry) {
+            if (!peerUsername) return;
+            try {
+                let peerBlob = await fetchUserDataFromFirestore(peerUsername);
+                if (!peerBlob) return;
+                const peerConvs = Array.isArray(peerBlob.conversations) ? peerBlob.conversations.slice() : [];
+                if (peerConvs.some(c => c && c.id === entry.id)) return;
+                peerConvs.push(entry);
+                await writeUserDataToFirestore(peerUsername, {
+                    settings: Object.assign(defaultSettings(peerUsername), peerBlob.settings || {}),
+                    conversations: peerConvs,
+                    createdServers: peerBlob.createdServers || []
+                });
+            } catch (e) { console.warn('addConversationEntryForPeer failed:', e); }
+        }
+
         function signOut() {
             if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
+            unsubscribeAllConversations();
             localStorage.removeItem(SESSION_KEY);
             currentUser = null;
+            currentAccount = null;
             conversations = [];
             createdServers = [];
             activeServerKey = null;
@@ -1465,12 +1638,12 @@
            Profile Modal
         ========================================================= */
         async function openProfile(username) {
-            // Refresh from Firestore
             try { await fetchUserDataFromFirestore(username); } catch (e) {}
             viewingProfileUsername = username;
             renderProfileModal(username);
             profileModal.classList.remove('hidden');
         }
+
         $('closeProfileModalBtn').addEventListener('click', () => {
             profileModal.classList.add('hidden');
             viewingProfileUsername = null;
@@ -1638,54 +1811,509 @@
         window.toggleFollow = toggleFollow;
 
         /* =========================================================
-           Chat Room
+           Conversation list
         ========================================================= */
-        function createConversation({ id, username, peerUsername = null, isGroup = false, subtitle = '', avatarUrl = '', avatarBg = null, initials = null }) {
+        function convDisplayInfo(c) {
+            let name = c.username || 'Chat';
+            let avatar = '';
+            let peer = null;
+            if (c.peerUsername) {
+                peer = findAccount(c.peerUsername);
+                const blob = readUserBlob(c.peerUsername);
+                name = blob.settings.displayName || (peer && peer.username) || c.peerUsername;
+                if (blob.settings.avatarDataUrl) avatar = `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`;
+                else avatar = `<span class="text-[12px] font-bold">${getInitials(name)}</span>`;
+            } else {
+                name = c.username || 'Chat';
+                avatar = c.avatarUrl
+                    ? `<img src="${c.avatarUrl}" class="w-full h-full object-cover">`
+                    : `<span class="text-[12px] font-bold">${c.initials || getInitials(name)}</span>`;
+            }
+            return { name, avatar, peer };
+        }
+
+        function renderConversationList() {
+            if (!currentUser) return;
+            const me = currentUser.username.toLowerCase();
+            const previewById = {};
+
+            conversations.forEach(c => {
+                const msgs = convMessages[c.id] || [];
+                if (msgs.length) {
+                    const last = msgs[msgs.length - 1];
+                    c.lastActivity = last.timestamp || c.lastActivity || Date.now();
+                    c.timeLabel = formatTime(last.timestamp);
+                    previewById[c.id] = `${(last.senderLower || '') === me ? 'You: ' : ''}${(last.text || '').slice(0, 80)}`;
+                } else {
+                    previewById[c.id] = 'No messages yet';
+                }
+            });
+
+            let list = conversations.filter(c => !c.archived);
+            if (currentFilter === 'unread') list = list.filter(c => (c.unreadCount || 0) > 0);
+            if (currentFilter === 'favorites') list = list.filter(c => c.favorite);
+            list.sort((a, b) => (Number(!!b.pinned) - Number(!!a.pinned)) || ((b.lastActivity || 0) - (a.lastActivity || 0)));
+
+            if (!list.length) {
+                dmConversationsList.innerHTML = '';
+                dmEmptyFilterState.classList.remove('hidden');
+                dmEmptyLabel.textContent = currentFilter === 'unread'
+                    ? 'No unread chats'
+                    : currentFilter === 'favorites'
+                        ? 'No favorite chats yet'
+                        : 'No chats yet — tap the new chat button to start one';
+                return;
+            }
+            dmEmptyFilterState.classList.add('hidden');
+
+            dmConversationsList.innerHTML = list.map(c => {
+                const info = convDisplayInfo(c);
+                const isSelected = c.id === activeConversationId;
+                const badge = (c.unreadCount || 0) > 0
+                    ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-zinc-950 text-[10px] font-bold flex items-center justify-center">${c.unreadCount > 99 ? '99+' : c.unreadCount}</span>`
+                    : '';
+                return `
+                <div class="chat-row-item ${isSelected ? 'chat-row-selected' : ''}" data-conv-id="${escapeHtml(c.id)}">
+                    <div class="w-12 h-12 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center overflow-hidden shrink-0 text-zinc-800 dark:text-zinc-200">
+                        ${info.avatar}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center gap-1.5">
+                            <span class="text-[13.5px] font-semibold text-zinc-950 dark:text-white truncate">${escapeHtml(info.name)}</span>
+                            ${c.pinned ? '<span class="text-[10px]">📌</span>' : ''}
+                            ${c.muted ? '<span class="text-[10px] opacity-60">🔇</span>' : ''}
+                        </div>
+                        <div class="text-[11.5px] text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(previewById[c.id] || '')}</div>
+                    </div>
+                    <div class="flex flex-col items-end gap-1 shrink-0">
+                        <span class="text-[10px] text-zinc-400">${escapeHtml(c.timeLabel || '')}</span>
+                        ${badge}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        dmConversationsList.addEventListener('click', (e) => {
+            const row = e.target.closest('[data-conv-id]');
+            if (!row) return;
+            if (Date.now() < suppressRowClickUntil) return;
+            openConversation(row.getAttribute('data-conv-id'));
+        });
+
+        dmConversationsList.addEventListener('contextmenu', (e) => {
+            const row = e.target.closest('[data-conv-id]');
+            if (!row) return;
+            e.preventDefault();
+            openDmContextMenu(row.getAttribute('data-conv-id'), e.clientX, e.clientY);
+        });
+
+        function openDmContextMenu(convId, x, y) {
+            contextTargetId = convId;
+            const conv = conversations.find(c => c.id === convId);
+            if (!conv) return;
+
+            $('ctxUnreadText').textContent = (conv.unreadCount || 0) > 0 ? 'Mark as Read' : 'Mark as Unread';
+            $('ctxMuteText').textContent = conv.muted ? 'Unmute Conversation' : 'Mute Conversation';
+            $('ctxPinText').textContent = conv.pinned ? 'Unpin Conversation' : 'Pin Conversation';
+            $('ctxArchiveText').textContent = conv.archived ? 'Unarchive Conversation' : 'Archive Conversation';
+
+            dmContextMenu.classList.remove('hidden');
+            const frame = document.querySelector('.app-gradient-bg');
+            const fr = frame ? frame.getBoundingClientRect() : { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+            const menuRect = dmContextMenu.getBoundingClientRect();
+            let left = x - fr.left;
+            let top = y - fr.top;
+            left = Math.min(left, fr.width - menuRect.width - 8);
+            top = Math.min(top, fr.height - menuRect.height - 8);
+            dmContextMenu.style.left = Math.max(8, left) + 'px';
+            dmContextMenu.style.top = Math.max(8, top) + 'px';
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!dmContextMenu.classList.contains('hidden') && !e.target.closest('#dmContextMenu')) {
+                dmContextMenu.classList.add('hidden');
+            }
+        });
+
+        dmContextMenu.querySelectorAll('.dm-ctx-item').forEach(btn => {
+            btn.addEventListener('click', () => {
+                const action = btn.getAttribute('data-dm-action');
+                const conv = conversations.find(c => c.id === contextTargetId);
+                if (!conv) { dmContextMenu.classList.add('hidden'); return; }
+                if (action === 'open') {
+                    openConversation(conv.id);
+                } else if (action === 'toggle-unread') {
+                    conv.unreadCount = (conv.unreadCount || 0) > 0 ? 0 : 1;
+                    persistUserData();
+                    renderConversationList();
+                } else if (action === 'toggle-mute') {
+                    conv.muted = !conv.muted;
+                    persistUserData();
+                    renderConversationList();
+                } else if (action === 'toggle-pin') {
+                    conv.pinned = !conv.pinned;
+                    persistUserData();
+                    renderConversationList();
+                } else if (action === 'toggle-archive') {
+                    conv.archived = !conv.archived;
+                    persistUserData();
+                    renderConversationList();
+                } else if (action === 'delete') {
+                    removeConversation(conv.id);
+                }
+                dmContextMenu.classList.add('hidden');
+            });
+        });
+
+        function removeConversation(id) {
+            const conv = conversations.find(c => c.id === id);
+            if (!conv) return;
+            conversations = conversations.filter(c => c.id !== id);
+            const unsub = sharedConvUnsubs.get(id);
+            if (unsub) { try { unsub(); } catch (e) {} sharedConvUnsubs.delete(id); }
+            delete convMessages[id];
+            if (activeConversationId === id) {
+                activeConversationId = null;
+                chatRoomScreen.classList.add('hidden');
+                mainScreen.classList.remove('hidden');
+            }
+            persistUserData();
+            renderConversationList();
+            showToast('Conversation removed');
+        }
+
+        /* Filter pills */
+        document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.getAttribute('data-filter') || 'all';
+                document.querySelectorAll('.filter-pill-btn').forEach(b => {
+                    const active = b.getAttribute('data-filter') === currentFilter;
+                    b.className = active
+                        ? 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white/20 dark:text-white transition-colors'
+                        : 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-black/10 dark:hover:bg-white/15 transition-colors';
+                });
+                renderConversationList();
+            });
+        });
+
+        /* =========================================================
+           Chat Room / Messages
+        ========================================================= */
+        function getActiveEntity() {
+            if (activeServerKey) {
+                return createdServers.find(s => String(s.id) === String(activeServerKey)) || null;
+            }
+            if (activeConversationId) {
+                return conversations.find(c => c.id === activeConversationId) || null;
+            }
+            return null;
+        }
+
+        function getActiveMessages() {
+            if (activeServerKey) {
+                const s = createdServers.find(x => String(x.id) === String(activeServerKey));
+                if (!s) return [];
+                if (!Array.isArray(s.messages)) s.messages = [];
+                return s.messages;
+            }
+            if (activeConversationId) return convMessages[activeConversationId] || [];
+            return [];
+        }
+
+        function scrollToBottom() {
+            setTimeout(() => { messagesList.scrollTop = messagesList.scrollHeight; }, 0);
+        }
+
+        function clearReplyEdit() {
+            activeReplyTo = null;
+            activeEditId = null;
+            composerContextBar.classList.add('hidden');
+        }
+
+        $('cancelContextBtn').addEventListener('click', () => {
+            clearReplyEdit();
+            chatMessageInput.value = '';
+        });
+
+        function setReplyTarget(msg) {
+            activeReplyTo = {
+                id: msg.id,
+                name: msg.senderName || msg.senderUsername || 'Unknown',
+                text: (msg.text || '').slice(0, 120)
+            };
+            activeEditId = null;
+            composerContextLabel.textContent = 'Replying to ' + activeReplyTo.name;
+            composerContextPreview.textContent = activeReplyTo.text;
+            composerContextBar.classList.remove('hidden');
+            chatMessageInput.focus();
+        }
+
+        function setEditTarget(msg) {
+            activeEditId = msg.id;
+            activeReplyTo = null;
+            composerContextLabel.textContent = 'Editing message';
+            composerContextPreview.textContent = (msg.text || '').slice(0, 120);
+            composerContextBar.classList.remove('hidden');
+            chatMessageInput.value = msg.text || '';
+            chatMessageInput.focus();
+        }
+
+        function isPinnedMessage(id) {
+            const entity = getActiveEntity();
+            return !!entity && entity.pinnedMessageId === id;
+        }
+
+        function updatePinnedBanner() {
+            const entity = getActiveEntity();
+            const msgs = getActiveMessages();
+            if (!entity || !entity.pinnedMessageId) {
+                pinnedBanner.classList.add('hidden');
+                return;
+            }
+            const m = msgs.find(x => x.id === entity.pinnedMessageId);
+            if (!m) {
+                pinnedBanner.classList.add('hidden');
+                return;
+            }
+            pinnedBannerText.textContent = `${m.senderName || m.senderUsername || ''}: ${(m.text || '').slice(0, 80)}`;
+            pinnedBanner.classList.remove('hidden');
+        }
+
+        function renderMessages() {
+            const msgs = getActiveMessages();
+            const me = currentUser ? currentUser.username.toLowerCase() : '';
+
+            if (!msgs.length) {
+                messagesList.innerHTML = `<div class="flex-1 flex flex-col items-center justify-center text-center py-10 text-zinc-500 dark:text-zinc-400 text-xs">No messages yet. Say hi 👋</div>`;
+                updatePinnedBanner();
+                return;
+            }
+
+            let html = '';
+            msgs.forEach(m => {
+                const mine = (m.senderLower || '') === me;
+                const ts = formatTime(m.timestamp);
+                const pinned = isPinnedMessage(m.id);
+                const replyHtml = m.replyTo
+                    ? `<div class="mb-1 pl-2 border-l-2 border-amber-400/70 text-[11px] text-zinc-500 dark:text-zinc-400 truncate"><span class="font-semibold">${escapeHtml(m.replyTo.name || '')}</span> ${escapeHtml(m.replyTo.text || '')}</div>`
+                    : '';
+
+                html += `
+                <div class="group flex ${mine ? 'justify-end' : 'justify-start'}" data-msg-id="${escapeHtml(m.id)}">
+                    <div class="relative max-w-[82%]">
+                        <div class="msg-toolbar-wrap opacity-0 pointer-events-none transition-opacity duration-150 absolute -top-3 ${mine ? 'right-0' : 'left-0'} z-10 flex items-center gap-0.5 px-1 py-0.5 rounded-full bg-white/95 dark:bg-[#2a2320] border border-black/10 dark:border-white/10 shadow-md">
+                            <button type="button" class="btn-press w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-zinc-600 dark:text-zinc-300" data-msg-action="reply" data-msg-id="${escapeHtml(m.id)}" title="Reply">↩</button>
+                            <button type="button" class="btn-press w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-zinc-600 dark:text-zinc-300" data-msg-action="pin" data-msg-id="${escapeHtml(m.id)}" title="Pin">📌</button>
+                            <button type="button" class="btn-press w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-zinc-600 dark:text-zinc-300" data-msg-action="copy" data-msg-id="${escapeHtml(m.id)}" title="Copy">⧉</button>
+                            ${mine ? `<button type="button" class="btn-press w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-zinc-600 dark:text-zinc-300" data-msg-action="edit" data-msg-id="${escapeHtml(m.id)}" title="Edit">✎</button>
+                            <button type="button" class="btn-press w-6 h-6 rounded-full flex items-center justify-center text-[11px] text-red-500" data-msg-action="delete" data-msg-id="${escapeHtml(m.id)}" title="Delete">🗑</button>` : ''}
+                        </div>
+                        <div class="px-3.5 py-2 rounded-2xl text-[13px] leading-snug ${mine ? 'bg-zinc-900 text-white dark:bg-amber-500 dark:text-zinc-950' : 'bg-white/85 dark:bg-white/[0.08] text-zinc-900 dark:text-zinc-100'} ${pinned ? 'ring-1 ring-amber-400' : ''}">
+                            ${!mine ? `<div class="text-[10.5px] font-semibold opacity-70 mb-0.5">${escapeHtml(m.senderName || m.senderUsername || '')}</div>` : ''}
+                            ${replyHtml}
+                            <div class="whitespace-pre-wrap break-words">${escapeHtml(m.text || '')}${m.edited ? ' <span class="text-[10px] opacity-60">(edited)</span>' : ''}</div>
+                            <div class="text-[9.5px] opacity-60 mt-1 text-right">${ts}</div>
+                        </div>
+                    </div>
+                </div>`;
+            });
+
+            messagesList.innerHTML = html;
+            updatePinnedBanner();
+        }
+
+        messagesList.addEventListener('click', (e) => {
+            const btn = e.target.closest('[data-msg-action]');
+            if (!btn) return;
+            const action = btn.getAttribute('data-msg-action');
+            const id = btn.getAttribute('data-msg-id');
+            const msgs = getActiveMessages();
+            const msg = msgs.find(m => m.id === id);
+            if (!msg) return;
+            if (action === 'reply') setReplyTarget(msg);
+            else if (action === 'edit') setEditTarget(msg);
+            else if (action === 'delete') deleteMessage(id);
+            else if (action === 'pin') togglePinMessage(id);
+            else if (action === 'copy') {
+                try { navigator.clipboard && navigator.clipboard.writeText(msg.text || ''); } catch (err) {}
+                showToast('Copied');
+            }
+        });
+
+        function togglePinMessage(id) {
+            const entity = getActiveEntity();
+            if (!entity) return;
+            entity.pinnedMessageId = entity.pinnedMessageId === id ? null : id;
+            persistUserData();
+            renderMessages();
+        }
+
+        async function deleteMessage(id) {
+            if (activeServerKey) {
+                const server = createdServers.find(s => String(s.id) === String(activeServerKey));
+                if (!server) return;
+                server.messages = (server.messages || []).filter(m => m.id !== id);
+                if (server.pinnedMessageId === id) server.pinnedMessageId = null;
+                persistUserData();
+                renderMessages();
+                return;
+            }
+            const conv = conversations.find(c => c.id === activeConversationId);
+            if (!conv) return;
+            convMessages[conv.id] = (convMessages[conv.id] || []).filter(m => m.id !== id);
+            if (conv.pinnedMessageId === id) conv.pinnedMessageId = null;
+            renderMessages();
+            renderConversationList();
+            await persistActiveMessages();
+        }
+
+        async function persistActiveMessages() {
+            if (activeServerKey) { persistUserData(); return; }
+            const conv = conversations.find(c => c.id === activeConversationId);
+            if (!conv) return;
+            persistUserData();
+            await writeSharedMessages(conv, convMessages[conv.id] || []);
+        }
+
+        function makeMessage(text) {
             return {
-                id, username, peerUsername, avatarUrl, avatarBg, initials: initials || getInitials(username),
-                ringColor: null, status: 'online', lastActivity: Date.now(), timeLabel: 'Just now',
-                pinned: false, unreadCount: 0, favorite: false, muted: false, archived: false,
-                isGroup, subtitle, pinnedMessageId: null, messages: []
+                id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+                senderUsername: currentUser.username,
+                senderLower: currentUser.username.toLowerCase(),
+                senderName: userSettings.displayName || currentUser.username,
+                text,
+                timestamp: Date.now(),
+                replyTo: activeReplyTo ? { id: activeReplyTo.id, name: activeReplyTo.name, text: activeReplyTo.text } : null,
+                edited: false
             };
         }
 
-        function getActiveConversation() {
+        async function pushMessage(text) {
+            const msg = makeMessage(text);
+
             if (activeServerKey) {
                 const server = createdServers.find(s => String(s.id) === String(activeServerKey));
-                if (!server) return null;
+                if (!server) return;
                 if (!Array.isArray(server.messages)) server.messages = [];
-                if (server.pinnedMessageId === undefined) server.pinnedMessageId = null;
-                return server;
+                server.messages.push(msg);
+                seenMsgIds.add(msg.id);
+                persistUserData();
+                renderMessages();
+                scrollToBottom();
+                return;
             }
-            return conversations.find(c => c.id === activeConversationId);
+
+            const conv = conversations.find(c => c.id === activeConversationId);
+            if (!conv) return;
+
+            const msgs = (convMessages[conv.id] || []).slice();
+            msgs.push(msg);
+            convMessages[conv.id] = msgs;
+            seenMsgIds.add(msg.id);
+            conv.lastActivity = msg.timestamp;
+            conv.timeLabel = formatTime(msg.timestamp);
+
+            renderMessages();
+            renderConversationList();
+            scrollToBottom();
+            persistUserData();
+            await writeSharedMessages(conv, msgs);
         }
 
+        chatSendForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            if (!currentUser) return;
+            const text = chatMessageInput.value.trim();
+            if (!text) return;
+
+            if (activeEditId) {
+                const msgs = getActiveMessages();
+                const m = msgs.find(x => x.id === activeEditId);
+                if (m) {
+                    m.text = text;
+                    m.edited = true;
+                }
+                activeEditId = null;
+                composerContextBar.classList.add('hidden');
+                chatMessageInput.value = '';
+                renderMessages();
+                await persistActiveMessages();
+                return;
+            }
+
+            const reply = activeReplyTo;
+            chatMessageInput.value = '';
+            clearReplyEdit();
+            await pushMessage(text);
+            void reply;
+        });
+
+        /* Shift + hover toolbar */
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Shift') {
+                isShiftPressed = true;
+                document.body.classList.add('shift-held');
+            }
+        });
+        document.addEventListener('keyup', (e) => {
+            if (e.key === 'Shift') {
+                isShiftPressed = false;
+                document.body.classList.remove('shift-held');
+            }
+        });
+
+        /* Pinned banner */
+        $('pinnedBannerJump').addEventListener('click', () => {
+            const entity = getActiveEntity();
+            if (!entity || !entity.pinnedMessageId) return;
+            const el = messagesList.querySelector('[data-msg-id="' + entity.pinnedMessageId + '"]');
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                el.classList.add('msg-jump-highlight');
+                setTimeout(() => el.classList.remove('msg-jump-highlight'), 1400);
+            }
+        });
+        $('unpinBannerBtn').addEventListener('click', () => {
+            const entity = getActiveEntity();
+            if (!entity) return;
+            entity.pinnedMessageId = null;
+            persistUserData();
+            renderMessages();
+        });
+
+        /* Open / close conversations */
         function openConversation(id) {
             const conv = conversations.find(c => c.id === id);
             if (!conv) return;
+
             activeServerKey = null;
             activeConversationId = id;
             conv.unreadCount = 0;
             persistUserData();
 
-            let title = conv.username;
-            let subtitle = conv.subtitle || (conv.isGroup ? 'Group chat' : 'Direct message');
+            subscribeConversation(id);
+
+            let title = conv.username || 'Chat';
+            let subtitle = conv.subtitle || 'Direct message';
             let avatarHtml = '';
 
             if (conv.peerUsername) {
                 const peerAcc = findAccount(conv.peerUsername);
+                const peerBlob = readUserBlob(conv.peerUsername);
                 if (peerAcc) {
-                    const peerBlob = readUserBlob(conv.peerUsername);
                     title = peerBlob.settings.displayName || peerAcc.username;
                     subtitle = '@' + peerAcc.username;
-                    avatarHtml = peerBlob.settings.avatarDataUrl
-                        ? `<img src="${peerBlob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-                        : `<span>${getInitials(title)}</span>`;
+                } else {
+                    title = conv.peerUsername;
+                    subtitle = '@' + conv.peerUsername;
                 }
+                avatarHtml = peerBlob.settings.avatarDataUrl
+                    ? `<img src="${peerBlob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
+                    : `<span>${getInitials(title)}</span>`;
             } else if (conv.isGroup) {
                 avatarHtml = conv.avatarUrl
                     ? `<img src="${conv.avatarUrl}" class="w-full h-full object-cover">`
-                    : `<span>${conv.initials}</span>`;
+                    : `<span>${conv.initials || getInitials(title)}</span>`;
             }
 
             chatRoomTitle.textContent = title;
@@ -1714,7 +2342,7 @@
             renderMessages();
             renderConversationList();
             updatePinnedBanner();
-            setTimeout(() => { messagesList.scrollTop = messagesList.scrollHeight; }, 0);
+            scrollToBottom();
         }
 
         function openServerChat(serverKey) {
@@ -1749,7 +2377,7 @@
             chatMessageInput.value = '';
             renderMessages();
             updatePinnedBanner();
-            setTimeout(() => { messagesList.scrollTop = messagesList.scrollHeight; }, 0);
+            scrollToBottom();
         }
         window.openServerChat = openServerChat;
 
@@ -1762,871 +2390,740 @@
         }
         $('backFromChatBtn').addEventListener('click', closeChatRoom);
 
-        function clearReplyEdit() {
-            activeReplyTo = null;
-            activeEditId = null;
-            composerContextBar.classList.add('hidden');
-        }
-        $('cancelContextBtn').addEventListener('click', () => {
-            clearReplyEdit();
-            chatMessageInput.value = '';
-        });
+        /* =========================================================
+           New chat
+        ========================================================= */
+        $('newChatFab').addEventListener('click', openNewChatModal);
+        $('newChatCancelBtn').addEventListener('click', () => $('newChatModal').classList.add('hidden'));
+        $('newChatUsernameInput').addEventListener('input', renderNewChatSuggestions);
+        $('newChatStartBtn').addEventListener('click', () => startDirectChat($('newChatUsernameInput').value));
 
-        function updatePinnedBanner() {
-            const conv = getActiveConversation();
-            if (!conv) { pinnedBanner.classList.add('hidden'); return; }
-            const msg = (conv.messages || []).find(m => m.id === conv.pinnedMessageId);
-            if (!msg) { conv.pinnedMessageId = null; pinnedBanner.classList.add('hidden'); return; }
-            pinnedBanner.classList.remove('hidden');
-            pinnedBannerText.textContent = msg.text;
+        function openNewChatModal() {
+            if (!currentUser) return;
+            $('newChatError').classList.add('hidden');
+            $('newChatUsernameInput').value = '';
+            $('newChatModal').classList.remove('hidden');
+            renderNewChatSuggestions();
+            setTimeout(() => $('newChatUsernameInput').focus(), 50);
         }
-        $('unpinBannerBtn').addEventListener('click', () => {
-            const conv = getActiveConversation();
-            if (!conv) return;
-            conv.pinnedMessageId = null;
-            persistUserData();
-            updatePinnedBanner();
-            renderMessages();
-            showToast('Unpinned');
-        });
-        $('pinnedBannerJump').addEventListener('click', () => {
-            const conv = getActiveConversation();
-            if (!conv || !conv.pinnedMessageId) return;
-            const el = messagesList.querySelector(`[data-msg-id="${conv.pinnedMessageId}"]`);
-            if (!el) return;
-            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            el.classList.add('msg-jump-highlight');
-            setTimeout(() => el.classList.remove('msg-jump-highlight'), 1400);
-        });
 
-        function renderMessages() {
-            const conv = getActiveConversation();
-            if (!conv) { messagesList.innerHTML = ''; return; }
-            const msgs = conv.messages || [];
-            if (msgs.length === 0) {
-                messagesList.innerHTML = `<div class="flex-1 flex flex-col items-center justify-center text-center px-6 py-12"><p class="text-[13px] text-zinc-500 dark:text-zinc-400">No messages yet. Say hi! 👋</p></div>`;
+        function renderNewChatSuggestions() {
+            const wrap = $('newChatSuggestions');
+            if (!wrap || !currentUser) return;
+            const q = $('newChatUsernameInput').value.trim().toLowerCase();
+            const list = _accountsCache
+                .filter(a => a.username.toLowerCase() !== currentUser.username.toLowerCase())
+                .filter(a => !q || a.username.toLowerCase().includes(q) || (a.displayName || '').toLowerCase().includes(q))
+                .slice(0, 8);
+
+            wrap.innerHTML = list.map(a => `
+                <button type="button" data-new-chat-user="${escapeHtml(a.username)}" class="btn-press w-full px-3 py-2 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-between text-left">
+                    <span class="text-[12.5px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(a.displayName || a.username)} <span class="opacity-60 font-normal">@${escapeHtml(a.username)}</span></span>
+                    <span class="text-[11px] font-semibold text-amber-600 dark:text-amber-300">Start</span>
+                </button>`).join('');
+
+            wrap.querySelectorAll('[data-new-chat-user]').forEach(b => {
+                b.onclick = () => startDirectChat(b.getAttribute('data-new-chat-user'));
+            });
+        }
+
+        async function startDirectChat(rawUsername) {
+            const username = String(rawUsername || '').trim();
+            const errEl = $('newChatError');
+            errEl.classList.add('hidden');
+
+            if (!username) {
+                errEl.textContent = 'Enter a username';
+                errEl.classList.remove('hidden');
                 return;
             }
-            const mineName = (currentUser && currentUser.username) || '';
-            messagesList.innerHTML = msgs.map(m => {
-                const mine = !m.senderUsername || m.senderUsername.toLowerCase() === mineName.toLowerCase();
-                const replyHtml = m.replyTo ? `
-                    <div class="mb-1 px-2 py-1 rounded-lg border-l-2 ${mine ? 'border-white/40 bg-white/10' : 'border-amber-400 bg-amber-400/10'}">
-                        <div class="text-[10px] font-semibold opacity-80">${escapeHtml(m.replyTo.senderName || 'Reply')}</div>
-                        <div class="text-[11px] opacity-70 truncate">${escapeHtml(m.replyTo.text || '')}</div>
-                    </div>` : '';
-                return `
-                <div class="group relative flex ${mine ? 'justify-end' : 'justify-start'}" data-msg-id="${escapeHtml(m.id)}">
-                    <div class="relative max-w-[80%]">
-                        <div class="msg-toolbar-wrap absolute -top-8 ${mine ? 'right-0' : 'left-0'} opacity-0 pointer-events-none transition-opacity duration-150 flex items-center gap-0.5 bg-white dark:bg-zinc-800 rounded-full shadow-lg border border-black/10 dark:border-white/10 px-1 py-0.5 z-10">
-                            <button data-msg-action="reply" data-msg-id="${escapeHtml(m.id)}" class="btn-press w-6 h-6 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300" title="Reply">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 10h10a5 5 0 015 5v3M3 10l4-4M3 10l4 4"/></svg>
-                            </button>
-                            ${mine ? `
-                            <button data-msg-action="edit" data-msg-id="${escapeHtml(m.id)}" class="btn-press w-6 h-6 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300" title="Edit">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path stroke-linecap="round" stroke-linejoin="round" d="M18.5 2.5a2.12 2.12 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
-                            </button>` : ''}
-                            <button data-msg-action="copy" data-msg-id="${escapeHtml(m.id)}" class="btn-press w-6 h-6 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300" title="Copy">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>
-                            </button>
-                            <button data-msg-action="pin" data-msg-id="${escapeHtml(m.id)}" class="btn-press w-6 h-6 rounded-full hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center text-zinc-600 dark:text-zinc-300" title="${conv.pinnedMessageId === m.id ? 'Unpin' : 'Pin'}">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 5l14 14M9 4l7 7-4 4-7-7z"/></svg>
-                            </button>
-                            <button data-msg-action="delete" data-msg-id="${escapeHtml(m.id)}" class="btn-press w-6 h-6 rounded-full hover:bg-red-500/10 flex items-center justify-center text-red-500" title="Delete">
-                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M1 7h22M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3"/></svg>
-                            </button>
-                        </div>
-                        <div data-bubble-msg-id="${escapeHtml(m.id)}" class="px-3 py-2 rounded-2xl ${mine ? 'bg-zinc-900 dark:bg-amber-500 text-white dark:text-zinc-950' : 'bg-white dark:bg-white/10 text-zinc-900 dark:text-white'} shadow-sm cursor-pointer select-text">
-                            ${replyHtml}
-                            <p class="text-[13px] leading-snug whitespace-pre-wrap break-words">${escapeHtml(m.text)}</p>
-                            <div class="flex items-center gap-1.5 justify-end text-[10px] opacity-70 mt-1">
-                                <span>${formatTime(m.timestamp)}</span>
-                                ${m.edited ? '<span>· edited</span>' : ''}
-                            </div>
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-        }
-
-        function renderConversationList() {
-            if (!dmConversationsList) return;
-            let filtered = conversations.filter(c => !c.archived);
-            if (currentFilter === 'unread') filtered = filtered.filter(c => c.unreadCount > 0);
-            if (currentFilter === 'favorites') filtered = filtered.filter(c => c.favorite);
-            filtered.sort((a, b) => {
-                if (a.pinned && !b.pinned) return -1;
-                if (!a.pinned && b.pinned) return 1;
-                return (b.lastActivity || 0) - (a.lastActivity || 0);
-            });
-            if (filtered.length === 0) {
-                dmConversationsList.innerHTML = '';
-                dmEmptyFilterState.classList.remove('hidden');
-                if (currentFilter === 'unread') dmEmptyLabel.textContent = 'No unread chats';
-                else if (currentFilter === 'favorites') dmEmptyLabel.textContent = 'No favorites yet';
-                else dmEmptyLabel.textContent = 'No chats yet — tap the new chat button to start one';
+            if (username.toLowerCase() === currentUser.username.toLowerCase()) {
+                errEl.textContent = "That's your own username";
+                errEl.classList.remove('hidden');
                 return;
             }
-            dmEmptyFilterState.classList.add('hidden');
-            dmConversationsList.innerHTML = filtered.map(c => {
-                let title = c.username;
-                let avatarInner = '';
-                let avatarStyle = `background-color:${c.avatarBg || '#3f3f46'}`;
-                if (c.peerUsername) {
-                    const peerAcc = findAccount(c.peerUsername);
-                    if (peerAcc) {
-                        const peerBlob = readUserBlob(c.peerUsername);
-                        title = peerBlob.settings.displayName || peerAcc.username;
-                        avatarInner = peerBlob.settings.avatarDataUrl
-                            ? `<img src="${peerBlob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-                            : `<span class="text-[13px] font-bold text-white">${getInitials(title)}</span>`;
-                    }
-                }
-                if (!avatarInner) {
-                    if (c.avatarUrl) avatarInner = `<img src="${c.avatarUrl}" class="w-full h-full object-cover">`;
-                    else avatarInner = `<span class="text-[13px] font-bold text-white">${c.initials || getInitials(c.username)}</span>`;
-                }
-                const last = (c.messages && c.messages.length) ? c.messages[c.messages.length - 1] : null;
-                const preview = last ? escapeHtml(last.text.slice(0, 60)) : '<span class="opacity-60 italic">No messages yet</span>';
-                const timeLabel = last ? formatTime(last.timestamp) : '';
-                const unreadBadge = c.unreadCount > 0 ? `<span class="min-w-[18px] h-[18px] px-1 rounded-full bg-amber-500 text-white text-[10px] font-bold flex items-center justify-center">${c.unreadCount}</span>` : '';
-                const pinBadge = c.pinned ? '<svg class="w-3 h-3 text-amber-500" viewBox="0 0 24 24" fill="currentColor"><path d="M5 5l14 14M9 4l7 7-4 4-7-7z"/></svg>' : '';
-                const muteBadge = c.muted ? '<svg class="w-3 h-3 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6M17 9l6 6"/></svg>' : '';
-                return `
-                <div class="chat-row-item" data-conv-id="${escapeHtml(c.id)}">
-                    <div class="w-12 h-12 rounded-full overflow-hidden flex items-center justify-center shrink-0" style="${avatarStyle}">
-                        ${avatarInner}
-                    </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-1 min-w-0">
-                                ${pinBadge}${muteBadge}
-                                <span class="text-[13.5px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(title)}</span>
-                            </div>
-                            <span class="text-[10px] text-zinc-500 dark:text-zinc-400 shrink-0">${escapeHtml(timeLabel)}</span>
-                        </div>
-                        <div class="flex items-center justify-between gap-2 mt-0.5">
-                            <span class="text-[12px] text-zinc-500 dark:text-zinc-400 truncate">${preview}</span>
-                            ${unreadBadge}
-                        </div>
-                    </div>
-                </div>`;
-            }).join('');
-            dmConversationsList.querySelectorAll('[data-conv-id]').forEach(row => {
-                row.addEventListener('click', () => {
-                    if (Date.now() < suppressRowClickUntil) return;
-                    openConversation(row.getAttribute('data-conv-id'));
-                });
-                row.addEventListener('contextmenu', (e) => {
-                    e.preventDefault();
-                    contextTargetId = row.getAttribute('data-conv-id');
-                    const conv = conversations.find(c => c.id === contextTargetId);
-                    if (!conv) return;
-                    $('ctxUnreadText').textContent = conv.unreadCount > 0 ? 'Mark as Read' : 'Mark as Unread';
-                    $('ctxMuteText').textContent = conv.muted ? 'Unmute Conversation' : 'Mute Conversation';
-                    $('ctxPinText').textContent = conv.pinned ? 'Unpin Conversation' : 'Pin Conversation';
-                    $('ctxArchiveText').textContent = conv.archived ? 'Unarchive Conversation' : 'Archive Conversation';
-                    dmContextMenu.classList.remove('hidden');
-                    dmContextMenu.style.left = Math.min(e.clientX, window.innerWidth - 200) + 'px';
-                    dmContextMenu.style.top = Math.min(e.clientY, window.innerHeight - 240) + 'px';
-                    suppressRowClickUntil = Date.now() + 300;
-                });
-            });
-        }
 
-        document.addEventListener('click', (e) => {
-            if (!dmContextMenu.contains(e.target)) dmContextMenu.classList.add('hidden');
-        });
-        dmContextMenu.querySelectorAll('[data-dm-action]').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const conv = conversations.find(c => c.id === contextTargetId);
-                if (!conv) return;
-                const action = btn.getAttribute('data-dm-action');
-                if (action === 'open') openConversation(conv.id);
-                else if (action === 'toggle-unread') conv.unreadCount = conv.unreadCount > 0 ? 0 : 1;
-                else if (action === 'toggle-mute') conv.muted = !conv.muted;
-                else if (action === 'toggle-pin') conv.pinned = !conv.pinned;
-                else if (action === 'toggle-archive') conv.archived = !conv.archived;
-                else if (action === 'delete') {
-                    if (confirm('Delete this conversation?')) {
-                        conversations = conversations.filter(c => c.id !== conv.id);
-                        if (activeConversationId === conv.id) closeChatRoom();
-                    }
-                }
-                persistUserData();
-                renderConversationList();
-                dmContextMenu.classList.add('hidden');
-            });
-        });
+            let acc = findAccountCached(username);
+            if (!acc && firebaseReady) {
+                try { acc = await fetchAccountFromFirestore(username); } catch (e) {}
+            }
+            if (!acc) {
+                errEl.textContent = 'No account found with that username';
+                errEl.classList.remove('hidden');
+                return;
+            }
 
-        chatSendForm.addEventListener('submit', (e) => {
-            e.preventDefault();
-            const text = chatMessageInput.value.trim();
-            if (!text) return;
-            const conv = getActiveConversation();
-            if (!conv) return;
-            if (!Array.isArray(conv.messages)) conv.messages = [];
+            const id = dmId(currentUser.username, acc.username);
+            const participants = [currentUser.username.toLowerCase(), acc.username.toLowerCase()];
 
-            if (activeEditId) {
-                const msg = conv.messages.find(m => m.id === activeEditId);
-                if (msg) { msg.text = text; msg.edited = true; }
-                clearReplyEdit();
-            } else {
-                const newMsg = {
-                    id: 'msg_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
-                    text,
-                    senderUsername: currentUser.username,
-                    senderName: userSettings.displayName || currentUser.username,
-                    timestamp: Date.now(),
-                    replyTo: activeReplyTo ? { ...activeReplyTo } : null,
-                    edited: false
+            await ensureSharedConversation(id, participants);
+
+            let conv = conversations.find(c => c.id === id);
+            if (!conv) {
+                conv = {
+                    id,
+                    peerUsername: acc.username,
+                    username: acc.username,
+                    participants,
+                    pinned: false,
+                    unreadCount: 0,
+                    favorite: false,
+                    muted: false,
+                    archived: false,
+                    lastActivity: Date.now(),
+                    timeLabel: 'Just now'
                 };
-                conv.messages.push(newMsg);
-                if (!activeServerKey) conv.lastActivity = Date.now();
-                clearReplyEdit();
+                conversations.push(conv);
+            } else {
+                conv.archived = false;
+                conv.participants = conv.participants || participants;
             }
-            chatMessageInput.value = '';
+
+            await addConversationEntryForPeer(acc.username, {
+                id,
+                peerUsername: currentUser.username,
+                username: currentUser.username,
+                participants,
+                pinned: false,
+                unreadCount: 0,
+                favorite: false,
+                muted: false,
+                archived: false,
+                lastActivity: Date.now(),
+                timeLabel: 'Just now'
+            });
+
             persistUserData();
-            renderMessages();
-            if (!activeServerKey) renderConversationList();
-            messagesList.scrollTop = messagesList.scrollHeight;
-        });
-
-        messagesList.addEventListener('click', (e) => {
-            const bubble = e.target.closest('[data-bubble-msg-id]');
-            const actionBtn = e.target.closest('[data-msg-action]');
-            if (actionBtn) {
-                e.stopPropagation();
-                handleMessageAction(actionBtn.getAttribute('data-msg-action'), actionBtn.getAttribute('data-msg-id'));
-                return;
-            }
-            if (bubble) {
-                const wrap = bubble.closest('.group').querySelector('.msg-toolbar-wrap');
-                messagesList.querySelectorAll('.msg-toolbar-wrap.toolbar-pinned-open').forEach(w => {
-                    if (w !== wrap) w.classList.remove('toolbar-pinned-open');
-                });
-                if (wrap) wrap.classList.toggle('toolbar-pinned-open');
-            }
-        });
-
-        function handleMessageAction(action, msgId) {
-            const conv = getActiveConversation();
-            if (!conv) return;
-            if (!Array.isArray(conv.messages)) conv.messages = [];
-            const msg = conv.messages.find(m => m.id === msgId);
-            if (!msg) return;
-
-            if (action === 'reply') {
-                activeReplyTo = { id: msg.id, text: msg.text, senderName: msg.senderName || 'You' };
-                activeEditId = null;
-                composerContextBar.classList.remove('hidden');
-                composerContextLabel.textContent = 'Replying to ' + (msg.senderName || 'You');
-                composerContextPreview.textContent = msg.text.slice(0, 60) + (msg.text.length > 60 ? '…' : '');
-                chatMessageInput.focus();
-            } else if (action === 'edit') {
-                activeEditId = msg.id;
-                activeReplyTo = null;
-                composerContextBar.classList.remove('hidden');
-                composerContextLabel.textContent = 'Editing message';
-                composerContextPreview.textContent = msg.text.slice(0, 60);
-                chatMessageInput.value = msg.text;
-                chatMessageInput.focus();
-            } else if (action === 'copy') {
-                navigator.clipboard?.writeText(msg.text);
-                showToast('Copied');
-            } else if (action === 'pin') {
-                conv.pinnedMessageId = conv.pinnedMessageId === msg.id ? null : msg.id;
-                persistUserData();
-                updatePinnedBanner();
-                renderMessages();
-                showToast(conv.pinnedMessageId ? 'Pinned' : 'Unpinned');
-            } else if (action === 'delete') {
-                const idx = conv.messages.findIndex(m => m.id === msgId);
-                if (idx !== -1) conv.messages.splice(idx, 1);
-                if (conv.pinnedMessageId === msgId) conv.pinnedMessageId = null;
-                persistUserData();
-                renderMessages();
-                if (!activeServerKey) renderConversationList();
-                updatePinnedBanner();
-                showToast('Deleted');
-            }
+            syncConversationSubscriptions();
+            renderConversationList();
+            $('newChatModal').classList.add('hidden');
+            openConversation(id);
         }
 
         /* =========================================================
-           Tab switching
+           Tabs
         ========================================================= */
         function switchTab(tab) {
             activeTab = tab;
-            document.querySelectorAll('.nav-tab-btn').forEach((btn) => {
+
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
                 const isActive = btn.getAttribute('data-tab') === tab;
                 const pill = btn.querySelector('.tab-pill');
                 const label = btn.querySelector('.tab-label');
-                if (pill) {
-                    pill.className = isActive
-                        ? 'tab-pill w-14 h-8 rounded-full bg-zinc-200/90 dark:bg-white/15 text-zinc-950 dark:text-white flex items-center justify-center transition-colors duration-200'
-                        : 'tab-pill w-14 h-8 rounded-full bg-transparent text-zinc-600 dark:text-zinc-400 group-hover:bg-zinc-100 dark:group-hover:bg-white/10 flex items-center justify-center transition-colors duration-200';
-                }
-                if (label) {
-                    label.className = isActive
-                        ? 'tab-label mt-1 text-[11px] font-semibold text-zinc-950 dark:text-white transition-colors'
-                        : 'tab-label mt-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-400 transition-colors';
-                }
+                if (pill) pill.className = `tab-pill w-14 h-8 rounded-full flex items-center justify-center transition-colors duration-200 ${isActive ? 'bg-zinc-200/90 dark:bg-white/15 text-zinc-950 dark:text-white' : 'bg-transparent text-zinc-600 dark:text-zinc-400 group-hover:bg-zinc-100 dark:group-hover:bg-white/10'}`;
+                if (label) label.className = `tab-label mt-1 text-[11px] transition-colors ${isActive ? 'font-semibold text-zinc-950 dark:text-white' : 'font-medium text-zinc-600 dark:text-zinc-400'}`;
             });
 
-            const titles = { chats: 'Chat', communities: 'Communities', followers: 'Following', calls: 'Calls' };
-            if (headerTitle) headerTitle.textContent = titles[tab] || 'Chat';
+            chatsListContainer.classList.toggle('hidden', tab !== 'chats');
+            followersTabContainer.classList.toggle('hidden', tab !== 'followers');
+            otherTabEmptyState.classList.toggle('hidden', tab !== 'communities' && tab !== 'calls');
+            chatsTopExtras.classList.toggle('hidden', tab !== 'chats');
+            newChatFab.classList.toggle('hidden', tab !== 'chats');
+            createServerBtnWrap.classList.toggle('hidden', tab !== 'chats');
 
-            const isChats = tab === 'chats';
-            const isCommunities = tab === 'communities';
-            const isCalls = tab === 'calls';
+            headerTitle.textContent = tab === 'chats' ? 'Chat' : tab === 'communities' ? 'Communities' : tab === 'followers' ? 'Following' : 'Calls';
 
-            if (chatsTopExtras) chatsTopExtras.classList.toggle('hidden', !isChats);
-            if (chatsListContainer) chatsListContainer.classList.toggle('hidden', !isChats);
-            if (newChatFab) newChatFab.classList.toggle('hidden', !isChats);
-            if (createServerBtnWrap) createServerBtnWrap.classList.toggle('hidden', !isCommunities);
-
-            if (followersTabContainer) followersTabContainer.classList.toggle('hidden', tab !== 'followers');
-            if (otherTabEmptyState) otherTabEmptyState.classList.toggle('hidden', !(isCommunities || isCalls));
-
-            const hero = $('otherTabEmptyHero');
-            if (isCommunities) {
-                if (hero) hero.classList.add('hidden');
-                if (communitiesServersSection) communitiesServersSection.classList.remove('hidden');
+            if (tab === 'communities') {
+                communitiesServersSection.classList.remove('hidden');
+                if (createdServers.length) {
+                    otherTabEmptyHero.classList.add('hidden');
+                } else {
+                    otherTabEmptyHero.classList.remove('hidden');
+                    centerText.textContent = 'No servers yet — tap + above to create one';
+                }
                 renderCreatedServersInCommunities();
-            } else if (isCalls) {
-                if (hero) hero.classList.remove('hidden');
-                if (communitiesServersSection) communitiesServersSection.classList.add('hidden');
-                const centerText = $('centerText');
-                const icon = $('centerIconBox');
-                if (centerText) centerText.textContent = 'No calls yet. Call history will appear here.';
-                if (icon) icon.innerHTML = '<svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z"/></svg>';
+            } else if (tab === 'calls') {
+                communitiesServersSection.classList.add('hidden');
+                otherTabEmptyHero.classList.remove('hidden');
+                centerText.textContent = 'No calls yet';
+            } else if (tab === 'followers') {
+                renderExploreList();
+            } else if (tab === 'chats') {
+                renderConversationList();
             }
-
-            if (tab === 'followers') renderExploreList();
         }
 
         document.querySelectorAll('.nav-tab-btn').forEach(btn => {
-            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab') || 'chats'));
         });
 
-        document.querySelectorAll('.filter-pill-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                currentFilter = btn.getAttribute('data-filter');
-                document.querySelectorAll('.filter-pill-btn').forEach(b => {
-                    const active = b === btn;
-                    b.className = active
-                        ? 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white/20 dark:text-white transition-colors'
-                        : 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-black/10 dark:hover:bg-white/15 transition-colors';
-                });
-                renderConversationList();
-            });
-        });
-
-        /* =========================================================
-           Servers (Communities only)
-        ========================================================= */
         function renderCreatedServersInCommunities() {
-            const listEl = createdServersList;
-            if (!listEl) return;
-            const servers = Array.isArray(createdServers) ? createdServers : [];
-            if (servers.length === 0) {
-                listEl.innerHTML = '<div class="text-center text-xs text-zinc-500 dark:text-zinc-400 py-6 px-2">No servers yet. Tap the + button at the top to create one.</div>';
+            if (!createdServersList) return;
+            if (!createdServers.length) {
+                createdServersList.innerHTML = '<div class="text-xs text-zinc-500 dark:text-zinc-400 px-1">No servers yet.</div>';
                 return;
             }
-            listEl.innerHTML = servers.map(s => {
-                const name = s.name || 'Server';
-                const key = s.id != null ? s.id : name;
-                const bg = s.avatarBg || '#3f3f46';
-                const avatarInner = s.avatarUrl
-                    ? `<img src="${s.avatarUrl}" class="w-full h-full object-cover">`
-                    : `<span class="text-[13px] font-bold text-white">${escapeHtml(getInitials(name))}</span>`;
-                const sub = s.topic
-                    ? escapeHtml(s.topic)
-                    : (Array.isArray(s.members) && s.members.length
-                        ? `${s.members.length} member${s.members.length === 1 ? '' : 's'}`
-                        : 'Server');
-                return `
-                <button type="button" data-open-server="${escapeHtml(String(key))}"
-                    class="btn-press w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] border border-black/10 dark:border-white/10 text-left hover:bg-black/[0.07] dark:hover:bg-white/[0.1] transition-colors">
-                    <div class="w-10 h-10 rounded-full overflow-hidden flex items-center justify-center shrink-0" style="background-color:${escapeHtml(bg)}">${avatarInner}</div>
-                    <div class="min-w-0 flex-1">
-                        <div class="text-[13px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(name)}</div>
-                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">${sub}</div>
-                    </div>
-                    <svg class="w-4 h-4 text-zinc-400 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
-                </button>`;
-            }).join('');
-            listEl.querySelectorAll('[data-open-server]').forEach(btn => {
-                btn.addEventListener('click', () => openServerChat(btn.getAttribute('data-open-server')));
+            createdServersList.innerHTML = createdServers.map(s => `
+                <button type="button" data-server-id="${escapeHtml(s.id)}" class="btn-press w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] text-left">
+                    <span class="w-9 h-9 rounded-full overflow-hidden flex items-center justify-center text-[12px] font-bold shrink-0" style="background:${s.avatarBg || '#3f3f46'}">
+                        ${s.avatarUrl ? `<img src="${s.avatarUrl}" class="w-full h-full object-cover">` : `<span>${getInitials(s.name)}</span>`}
+                    </span>
+                    <span class="min-w-0">
+                        <span class="block text-[13px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(s.name)}</span>
+                        <span class="block text-[11px] text-zinc-500 dark:text-zinc-400 truncate">${escapeHtml(s.topic || 'Server')}</span>
+                    </span>
+                </button>`).join('');
+            createdServersList.querySelectorAll('[data-server-id]').forEach(b => {
+                b.onclick = () => openServerChat(b.getAttribute('data-server-id'));
             });
         }
 
         /* =========================================================
-           Create Server Wizard
+           Create server wizard
         ========================================================= */
-        let wizardStep = 1;
-        let wizardTopic = '';
-        let wizardAvatarBg = '#d7ecd9';
-        let wizardAvatarDataUrl = '';
-        let wizardSelectedMembers = new Set();
-
-        const SERVER_TOPICS = [
-            { emoji: '🎮', label: 'Gaming' },
-            { emoji: '🎵', label: 'Music' },
-            { emoji: '📚', label: 'Study' },
-            { emoji: '💼', label: 'Work' },
-            { emoji: '🎨', label: 'Art' },
-            { emoji: '🍕', label: 'Food' },
-            { emoji: '⚽', label: 'Sports' },
-            { emoji: '🎬', label: 'Movies' }
+        const TOPIC_OPTIONS = [
+            { id: 'gaming', label: 'Gaming', emoji: '🎮' },
+            { id: 'music', label: 'Music', emoji: '🎵' },
+            { id: 'study', label: 'Study', emoji: '📚' },
+            { id: 'friends', label: 'Friends', emoji: '👥' },
+            { id: 'art', label: 'Art & Design', emoji: '🎨' },
+            { id: 'tech', label: 'Tech', emoji: '💻' },
+            { id: 'sports', label: 'Sports', emoji: '⚽' },
+            { id: 'none', label: 'No topic', emoji: '✨' }
         ];
-        const AVATAR_SWATCHES = ['#d7ecd9', '#f5d6c6', '#d6e5f5', '#f5d6e5', '#e5d6f5', '#d6f5e5', '#f5e5d6', '#f5f5d6', '#e5f5d6', '#d6f5f5', '#f5d6d6', '#f5d6f5'];
+        const AVATAR_SWATCHES = ['#d7ecd9', '#f6d5c8', '#d5ddf6', '#f3e2a9', '#e6d5f6', '#cfe9ef', '#f6d5e2', '#dcdcdc', '#c8e6c9', '#ffe0b2', '#b3e5fc', '#e1bee7'];
+
+        let wizard = { step: 1, name: '', topic: null, members: [], avatarBg: '#d7ecd9', avatarUrl: '' };
+
+        $('openCreateServerBtn').addEventListener('click', openWizard);
 
         function openWizard() {
-            wizardStep = 1;
-            wizardTopic = '';
-            wizardAvatarBg = '#d7ecd9';
-            wizardAvatarDataUrl = '';
-            wizardSelectedMembers = new Set();
+            wizard = { step: 1, name: '', topic: null, members: [], avatarBg: '#d7ecd9', avatarUrl: '' };
             $('serverNameInput').value = '';
-            $('uploadedAvatarImg').classList.add('hidden');
-            $('uploadedAvatarImg').removeAttribute('src');
+            const img = $('uploadedAvatarImg');
+            img.classList.add('hidden');
+            img.removeAttribute('src');
             $('defaultRoomAvatarSvg').classList.remove('hidden');
-            $('avatarPreviewCircle').style.backgroundColor = wizardAvatarBg;
-            renderTopicOptions();
-            renderMemberGroups();
+            $('avatarPreviewCircle').style.backgroundColor = wizard.avatarBg;
+            renderTopics();
+            renderMembers();
             renderAvatarSwatches();
-            updateWizardUI();
-            createRoomScreen.classList.remove('hidden');
+            setWizardStep(1);
             mainScreen.classList.add('hidden');
+            createRoomScreen.classList.remove('hidden');
+            createRoomScreen.classList.add('animate-frame-enter');
         }
 
-        function updateWizardUI() {
-            [1, 2, 3].forEach(n => {
-                $('wizardStep' + n).classList.toggle('hidden', wizardStep !== n);
-                $('stepBar' + n).className = `w-6 h-1 rounded-full transition-all ${n <= wizardStep ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-white/20'}`;
-            });
-            const secondary = $('wizardSecondaryBtn');
-            const primaryLabel = $('wizardPrimaryLabel');
-            if (wizardStep === 1) { secondary.textContent = 'Skip topic'; primaryLabel.textContent = 'Continue'; }
-            else if (wizardStep === 2) { secondary.textContent = 'Skip'; primaryLabel.textContent = 'Continue'; }
-            else { secondary.textContent = 'Skip'; primaryLabel.textContent = 'Create server'; }
+        function closeWizard() {
+            createRoomScreen.classList.add('hidden');
+            mainScreen.classList.remove('hidden');
         }
 
-        function renderTopicOptions() {
-            const list = $('topicOptionsList');
-            if (!list) return;
-            list.innerHTML = SERVER_TOPICS.map(t => `
-                <button type="button" data-topic="${escapeHtml(t.label)}" class="btn-press w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl border ${wizardTopic === t.label ? 'border-amber-500 bg-amber-500/10' : 'border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03]'} text-left">
+        $('wizardCloseBtn').addEventListener('click', closeWizard);
+        $('wizardBackBtn').addEventListener('click', () => {
+            if (wizard.step > 1) setWizardStep(wizard.step - 1);
+            else closeWizard();
+        });
+
+        function setWizardStep(n) {
+            wizard.step = n;
+            $('wizardStep1').classList.toggle('hidden', n !== 1);
+            $('wizardStep2').classList.toggle('hidden', n !== 2);
+            $('wizardStep3').classList.toggle('hidden', n !== 3);
+            $('stepBar1').className = `w-6 h-1 rounded-full transition-all ${n >= 1 ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-white/20'}`;
+            $('stepBar2').className = `w-6 h-1 rounded-full transition-all ${n >= 2 ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-white/20'}`;
+            $('stepBar3').className = `w-6 h-1 rounded-full transition-all ${n >= 3 ? 'bg-zinc-900 dark:bg-white' : 'bg-zinc-200 dark:bg-white/20'}`;
+            $('wizardPrimaryLabel').textContent = n === 3 ? 'Create server' : 'Continue';
+            $('wizardSecondaryBtn').textContent = n === 1 ? 'Skip topic' : 'Skip';
+        }
+
+        function renderTopics() {
+            const wrap = $('topicOptionsList');
+            if (!wrap) return;
+            wrap.innerHTML = TOPIC_OPTIONS.map(t => `
+                <button type="button" data-topic="${t.id}" class="btn-press w-full px-3.5 py-2.5 rounded-2xl border ${wizard.topic === t.id ? 'border-zinc-900 dark:border-white bg-black/[0.04] dark:bg-white/[0.08]' : 'border-black/10 dark:border-white/10'} flex items-center gap-3 text-left">
                     <span class="text-lg">${t.emoji}</span>
-                    <span class="text-[13px] font-semibold text-zinc-900 dark:text-white">${escapeHtml(t.label)}</span>
-                </button>
-            `).join('');
-            list.querySelectorAll('[data-topic]').forEach(btn => {
-                btn.addEventListener('click', () => { wizardTopic = btn.getAttribute('data-topic'); renderTopicOptions(); });
+                    <span class="text-[13px] font-semibold text-zinc-900 dark:text-white">${t.label}</span>
+                </button>`).join('');
+            wrap.querySelectorAll('[data-topic]').forEach(b => {
+                b.onclick = () => {
+                    wizard.topic = b.getAttribute('data-topic');
+                    renderTopics();
+                };
             });
         }
 
-        function renderMemberGroups() {
-            const list = $('memberGroupsList');
-            if (!list) return;
-            if (!currentUser) { list.innerHTML = ''; return; }
-            const accounts = loadAccounts().filter(a => a.username.toLowerCase() !== currentUser.username.toLowerCase());
-            if (accounts.length === 0) { list.innerHTML = '<div class="text-xs text-zinc-500 text-center py-4">No other accounts to invite yet.</div>'; return; }
-            list.innerHTML = accounts.map(a => {
-                const blob = readUserBlob(a.username);
-                const display = blob.settings.displayName || a.username;
-                const checked = wizardSelectedMembers.has(a.username);
-                return `
-                <label class="flex items-center gap-3 px-3 py-2 rounded-xl border border-black/10 dark:border-white/10 cursor-pointer hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                    <input type="checkbox" data-member="${escapeHtml(a.username)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-emerald-500">
-                    <div class="w-8 h-8 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-[11px] font-bold overflow-hidden">
-                        ${blob.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : getInitials(display)}
+        function renderMembers() {
+            const wrap = $('memberGroupsList');
+            if (!wrap || !currentUser) return;
+            const rel = getUserRelationships(currentUser.username);
+            const me = currentUser.username.toLowerCase();
+            const allKnown = rel.friends.concat(rel.following).map(x => x.toLowerCase());
+
+            const groups = [
+                { title: 'Friends', users: rel.friends },
+                { title: 'Following', users: rel.following.filter(u => !rel.friends.map(x => x.toLowerCase()).includes(u.toLowerCase())) },
+                { title: 'Other accounts', users: _accountsCache.map(a => a.username).filter(u => u.toLowerCase() !== me && !allKnown.includes(u.toLowerCase())) }
+            ].filter(g => g.users.length);
+
+            if (!groups.length) {
+                wrap.innerHTML = '<div class="text-xs text-zinc-500 dark:text-zinc-400 text-center py-6">No accounts to invite yet.</div>';
+                return;
+            }
+
+            wrap.innerHTML = groups.map(g => `
+                <div>
+                    <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1.5">${g.title}</div>
+                    <div class="flex flex-col gap-1.5">
+                        ${g.users.map(u => {
+                            const acc = findAccount(u) || { username: u };
+                            const blob = readUserBlob(u);
+                            const name = blob.settings.displayName || acc.username;
+                            const selected = wizard.members.map(x => x.toLowerCase()).includes(u.toLowerCase());
+                            return `<button type="button" data-member="${escapeHtml(u)}" class="btn-press w-full px-3 py-2 rounded-xl border ${selected ? 'border-zinc-900 dark:border-white bg-black/[0.05] dark:bg-white/[0.1]' : 'border-black/10 dark:border-white/10'} flex items-center justify-between">
+                                <span class="flex items-center gap-2.5 min-w-0">
+                                    <span class="w-8 h-8 rounded-full bg-zinc-200 dark:bg-zinc-800 overflow-hidden flex items-center justify-center text-[11px] font-bold shrink-0">${blob.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : getInitials(name)}</span>
+                                    <span class="min-w-0 text-left">
+                                        <span class="block text-[12.5px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(name)}</span>
+                                        <span class="block text-[10.5px] text-zinc-500 truncate">@${escapeHtml(acc.username)}</span>
+                                    </span>
+                                </span>
+                                <span class="text-[11px] font-semibold ${selected ? 'text-emerald-500' : 'text-zinc-400'}">${selected ? 'Selected' : 'Select'}</span>
+                            </button>`;
+                        }).join('')}
                     </div>
-                    <div class="flex-1 min-w-0">
-                        <div class="text-[13px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(display)}</div>
-                        <div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(a.username)}</div>
-                    </div>
-                </label>`;
-            }).join('');
-            list.querySelectorAll('[data-member]').forEach(cb => {
-                cb.addEventListener('change', () => {
-                    const u = cb.getAttribute('data-member');
-                    if (cb.checked) wizardSelectedMembers.add(u);
-                    else wizardSelectedMembers.delete(u);
-                });
+                </div>`).join('');
+
+            wrap.querySelectorAll('[data-member]').forEach(b => {
+                b.onclick = () => {
+                    const u = b.getAttribute('data-member');
+                    const idx = wizard.members.map(x => x.toLowerCase()).indexOf(u.toLowerCase());
+                    if (idx === -1) wizard.members.push(u); else wizard.members.splice(idx, 1);
+                    renderMembers();
+                };
             });
         }
 
         function renderAvatarSwatches() {
             const grid = $('avatarSwatchesGrid');
             if (!grid) return;
-            grid.innerHTML = AVATAR_SWATCHES.map(c => `
-                <button type="button" data-swatch="${c}" class="btn-press w-7 h-7 rounded-full border-2 ${wizardAvatarBg === c ? 'border-zinc-900 dark:border-white' : 'border-transparent'}" style="background-color:${c}"></button>
-            `).join('');
-            grid.querySelectorAll('[data-swatch]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    wizardAvatarBg = btn.getAttribute('data-swatch');
-                    wizardAvatarDataUrl = '';
-                    $('uploadedAvatarImg').classList.add('hidden');
-                    $('uploadedAvatarImg').removeAttribute('src');
+            grid.innerHTML = AVATAR_SWATCHES.map(hex => `
+                <button type="button" data-avatar-bg="${hex}" class="btn-press w-9 h-9 rounded-full border-2 ${wizard.avatarBg === hex && !wizard.avatarUrl ? 'border-zinc-900 dark:border-white' : 'border-transparent'}" style="background:${hex}"></button>`).join('');
+            grid.querySelectorAll('[data-avatar-bg]').forEach(b => {
+                b.onclick = () => {
+                    wizard.avatarBg = b.getAttribute('data-avatar-bg');
+                    wizard.avatarUrl = '';
+                    const img = $('uploadedAvatarImg');
+                    img.classList.add('hidden');
+                    img.removeAttribute('src');
                     $('defaultRoomAvatarSvg').classList.remove('hidden');
-                    $('avatarPreviewCircle').style.backgroundColor = wizardAvatarBg;
+                    $('avatarPreviewCircle').style.backgroundColor = wizard.avatarBg;
                     renderAvatarSwatches();
-                });
+                };
             });
-        }
-
-        $('openCreateServerBtn').addEventListener('click', openWizard);
-        $('wizardCloseBtn').addEventListener('click', () => { createRoomScreen.classList.add('hidden'); mainScreen.classList.remove('hidden'); });
-        $('wizardBackBtn').addEventListener('click', () => {
-            if (wizardStep > 1) { wizardStep--; updateWizardUI(); }
-            else { createRoomScreen.classList.add('hidden'); mainScreen.classList.remove('hidden'); }
-        });
-        $('wizardPrimaryBtn').addEventListener('click', () => {
-            if (wizardStep === 1) {
-                const name = $('serverNameInput').value.trim();
-                if (!name) { showToast('Enter a server name'); return; }
-                wizardStep = 2; updateWizardUI();
-            } else if (wizardStep === 2) {
-                wizardStep = 3; updateWizardUI();
-            } else {
-                finishCreateServer();
-            }
-        });
-        $('wizardSecondaryBtn').addEventListener('click', () => {
-            if (wizardStep === 3) finishCreateServer();
-            else { wizardStep++; updateWizardUI(); }
-        });
-
-        function finishCreateServer() {
-            const name = $('serverNameInput').value.trim();
-            if (!name) { wizardStep = 1; updateWizardUI(); showToast('Enter a server name'); return; }
-            const server = {
-                id: 'srv_' + Date.now(),
-                name,
-                topic: wizardTopic,
-                avatarBg: wizardAvatarBg,
-                avatarUrl: wizardAvatarDataUrl,
-                members: Array.from(wizardSelectedMembers),
-                messages: [],
-                pinnedMessageId: null,
-                createdAt: Date.now()
-            };
-            createdServers.unshift(server);
-            persistUserData();
-            createRoomScreen.classList.add('hidden');
-            mainScreen.classList.remove('hidden');
-            switchTab('communities');
-            showToast('Server created!');
         }
 
         $('uploadFromPcBtn').addEventListener('click', () => $('avatarFileInput').click());
         $('avatarFileInput').addEventListener('change', (e) => {
-            const file = e.target.files[0];
+            const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (ev) => {
-                wizardAvatarDataUrl = ev.target.result;
+            reader.onload = () => {
+                wizard.avatarUrl = String(reader.result || '');
                 const img = $('uploadedAvatarImg');
-                img.src = wizardAvatarDataUrl;
+                img.src = wizard.avatarUrl;
                 img.classList.remove('hidden');
                 $('defaultRoomAvatarSvg').classList.add('hidden');
-                $('avatarPreviewCircle').style.backgroundColor = '#000';
+                $('avatarPreviewCircle').style.backgroundColor = 'transparent';
+                renderAvatarSwatches();
             };
             reader.readAsDataURL(file);
+            e.target.value = '';
         });
 
-        /* =========================================================
-           New Chat
-        ========================================================= */
-        newChatFab.addEventListener('click', () => {
-            $('newChatModal').classList.remove('hidden');
-            $('newChatUsernameInput').value = '';
-            $('newChatError').classList.add('hidden');
-            renderNewChatSuggestions();
-            setTimeout(() => $('newChatUsernameInput').focus(), 50);
+        $('wizardPrimaryBtn').addEventListener('click', () => {
+            if (wizard.step === 1) {
+                const name = $('serverNameInput').value.trim();
+                if (!name) { showToast('Enter a server name'); return; }
+                wizard.name = name;
+                setWizardStep(2);
+            } else if (wizard.step === 2) {
+                setWizardStep(3);
+            } else {
+                finishWizard();
+            }
         });
-        $('newChatCancelBtn').addEventListener('click', () => $('newChatModal').classList.add('hidden'));
-        $('newChatUsernameInput').addEventListener('input', renderNewChatSuggestions);
-        $('newChatStartBtn').addEventListener('click', startNewChat);
 
-        function renderNewChatSuggestions() {
-            const q = $('newChatUsernameInput').value.trim().toLowerCase();
-            const list = $('newChatSuggestions');
-            if (!currentUser) { list.innerHTML = ''; return; }
-            const accounts = loadAccounts().filter(a => a.username.toLowerCase() !== currentUser.username.toLowerCase());
-            const matches = accounts.filter(a => !q || a.username.toLowerCase().includes(q) || (a.displayName || '').toLowerCase().includes(q));
-            list.innerHTML = matches.slice(0, 8).map(a => {
-                const blob = readUserBlob(a.username);
-                const display = blob.settings.displayName || a.username;
-                return `
-                <button type="button" data-pick-user="${escapeHtml(a.username)}" class="btn-press w-full flex items-center gap-2 px-2 py-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-left">
-                    <div class="w-6 h-6 rounded-full bg-zinc-200 dark:bg-zinc-700 flex items-center justify-center text-[10px] font-bold overflow-hidden">
-                        ${blob.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : getInitials(display)}
-                    </div>
-                    <span class="text-[12px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(display)}</span>
-                    <span class="text-[10.5px] text-zinc-500 truncate">@${escapeHtml(a.username)}</span>
-                </button>`;
-            }).join('');
-            list.querySelectorAll('[data-pick-user]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    $('newChatUsernameInput').value = btn.getAttribute('data-pick-user');
-                    renderNewChatSuggestions();
-                });
-            });
-        }
+        $('wizardSecondaryBtn').addEventListener('click', () => {
+            if (wizard.step === 1) {
+                wizard.name = $('serverNameInput').value.trim();
+                if (!wizard.name) { showToast('Enter a server name'); return; }
+                wizard.topic = null;
+                setWizardStep(2);
+            } else if (wizard.step === 2) {
+                setWizardStep(3);
+            } else {
+                finishWizard();
+            }
+        });
 
-        async function startNewChat() {
-            const uname = $('newChatUsernameInput').value.trim();
-            const err = $('newChatError');
-            err.classList.add('hidden');
-            if (!uname) { err.textContent = 'Enter a username'; err.classList.remove('hidden'); return; }
-            if (!currentUser) return;
-            if (uname.toLowerCase() === currentUser.username.toLowerCase()) { err.textContent = "You can't chat with yourself"; err.classList.remove('hidden'); return; }
-
-            let acc = findAccount(uname);
-            if (!acc) { try { acc = await fetchAccountFromFirestore(uname); } catch (e) {} }
-            if (!acc) { err.textContent = 'No account found with that username'; err.classList.remove('hidden'); return; }
-
-            try { await fetchUserDataFromFirestore(acc.username); } catch (e) {}
-
-            const existing = conversations.find(c => c.peerUsername && c.peerUsername.toLowerCase() === acc.username.toLowerCase());
-            if (existing) { $('newChatModal').classList.add('hidden'); openConversation(existing.id); return; }
-
-            const conv = createConversation({
-                id: 'dm_' + Date.now(),
-                username: acc.displayName || acc.username,
-                peerUsername: acc.username,
-                subtitle: '@' + acc.username,
-                initials: getInitials(acc.displayName || acc.username)
-            });
-            conversations.unshift(conv);
+        function finishWizard() {
+            const name = (wizard.name || $('serverNameInput').value || '').trim();
+            if (!name) { showToast('Enter a server name'); return; }
+            const topic = wizard.topic ? (TOPIC_OPTIONS.find(t => t.id === wizard.topic) || {}).label || '' : '';
+            const server = {
+                id: 'server_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                name,
+                topic,
+                members: wizard.members.slice(),
+                avatarBg: wizard.avatarBg,
+                avatarUrl: wizard.avatarUrl,
+                messages: [],
+                pinnedMessageId: null,
+                createdAt: Date.now()
+            };
+            createdServers.push(server);
             persistUserData();
-            renderConversationList();
-            $('newChatModal').classList.add('hidden');
-            openConversation(conv.id);
+            closeWizard();
+            switchTab('communities');
+            renderCreatedServersInCommunities();
+            showToast('Server created');
         }
 
         /* =========================================================
            Settings
         ========================================================= */
-        $('openSettingsBtn').addEventListener('click', () => {
-            syncProfileSettingsUI();
+        $('openSettingsBtn').addEventListener('click', openSettings);
+        $('closeSettingsBtn').addEventListener('click', closeSettings);
+
+        function openSettings() {
+            mainScreen.classList.add('hidden');
+            chatRoomScreen.classList.add('hidden');
+            createRoomScreen.classList.add('hidden');
+            profileModal.classList.add('hidden');
             settingsScreen.classList.remove('hidden');
             settingsSubScreen.classList.add('hidden');
-            mainScreen.classList.add('hidden');
-        });
-        $('closeSettingsBtn').addEventListener('click', () => {
+            if (settingsMainBody) settingsMainBody.classList.remove('hidden');
+            syncProfileSettingsUI();
+            renderAddedAccounts();
+            setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
+        }
+
+        function closeSettings() {
             settingsScreen.classList.add('hidden');
             settingsSubScreen.classList.add('hidden');
+            if (settingsMainBody) settingsMainBody.classList.remove('hidden');
             mainScreen.classList.remove('hidden');
+            switchTab(activeTab || 'chats');
+        }
+
+        $('backFromSubSettingsBtn').addEventListener('click', () => {
+            settingsSubScreen.classList.add('hidden');
+            if (settingsMainBody) settingsMainBody.classList.remove('hidden');
         });
+
+        const SUB_TITLES = {
+            account: 'Account',
+            appearance: 'Appearance',
+            privacy: 'Privacy',
+            security: 'Security',
+            chat: 'Chat',
+            storage: 'Storage & Data',
+            notifications: 'Notifications'
+        };
+
+        function openSubSettings(name) {
+            if (!settingsSubScreen) return;
+            settingsSubScreen.classList.remove('hidden');
+            if (settingsMainBody) settingsMainBody.classList.add('hidden');
+            subSettingsTitle.textContent = SUB_TITLES[name] || 'Settings';
+
+            [subAccountView, subAppearanceView, subPrivacyView, subSecurityView, subChatView, subExtraView].forEach(v => v && v.classList.add('hidden'));
+
+            if (name === 'account') {
+                subAccountView.classList.remove('hidden');
+                syncProfileSettingsUI();
+                renderAddedAccounts();
+                setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
+            } else if (name === 'appearance') {
+                subAppearanceView.classList.remove('hidden');
+                renderAppearanceSwatches();
+                syncSchemeCards();
+            } else if (name === 'privacy') {
+                subPrivacyView.classList.remove('hidden');
+                syncProfileSettingsUI();
+            } else if (name === 'security') {
+                subSecurityView.classList.remove('hidden');
+                renderAddedAccounts();
+            } else if (name === 'chat') {
+                subChatView.classList.remove('hidden');
+                syncChatFontButtons();
+                renderSentMessages();
+            } else {
+                subExtraView.classList.remove('hidden');
+                if (name === 'storage') {
+                    extraSubContent.innerHTML = `
+                        <div class="p-3.5 rounded-2xl border border-black/15 dark:border-white/15">
+                            <div class="text-[13.5px] font-semibold mb-1">Local cache</div>
+                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400 mb-2">Cached account list and session are stored on this device only.</div>
+                            <button id="clearLocalCacheBtn" type="button" class="btn-press px-3 py-1.5 rounded-xl bg-black/5 dark:bg-white/10 text-xs font-semibold">Clear local cache</button>
+                        </div>`;
+                    const btn = $('clearLocalCacheBtn');
+                    if (btn) btn.onclick = () => {
+                        try { localStorage.removeItem(ACCOUNTS_CACHE_KEY); } catch (e) {}
+                        showToast('Local cache cleared');
+                    };
+                } else if (name === 'notifications') {
+                    extraSubContent.innerHTML = `
+                        <div class="p-3.5 rounded-2xl border border-black/15 dark:border-white/15">
+                            <div class="text-[13.5px] font-semibold mb-1">Notifications</div>
+                            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Push notifications are not enabled in this build. Unread badges still appear in the chat list.</div>
+                        </div>`;
+                }
+            }
+        }
+
+        document.addEventListener('click', (e) => {
+            const b = e.target.closest('[data-open-subsettings]');
+            if (!b) return;
+            openSubSettings(b.getAttribute('data-open-subsettings'));
+        });
+
         $('editProfileToastBtn').addEventListener('click', () => openSubSettings('account'));
         $('settingsEditProfileBtn').addEventListener('click', () => openSubSettings('account'));
         $('settingsShareProfileBtn').addEventListener('click', () => showToast('Profile link copied!'));
-        $('backFromSubSettingsBtn').addEventListener('click', () => settingsSubScreen.classList.add('hidden'));
 
-        document.querySelectorAll('[data-open-subsettings]').forEach(btn => {
-            btn.addEventListener('click', () => openSubSettings(btn.getAttribute('data-open-subsettings')));
-        });
-
-        function openSubSettings(name) {
-            const titles = { account: 'Account', appearance: 'Appearance', privacy: 'Privacy', security: 'Security', chat: 'Chat', storage: 'Storage & Data', notifications: 'Notifications' };
-            subSettingsTitle.textContent = titles[name] || name;
-            [subAccountView, subAppearanceView, subPrivacyView, subSecurityView, subChatView, subExtraView].forEach(v => v && v.classList.add('hidden'));
-            if (name === 'account') { subAccountView.classList.remove('hidden'); syncProfileSettingsUI(); }
-            else if (name === 'appearance') { subAppearanceView.classList.remove('hidden'); syncProfileSettingsUI(); }
-            else if (name === 'privacy') subPrivacyView.classList.remove('hidden');
-            else if (name === 'security') { subSecurityView.classList.remove('hidden'); renderAddedAccounts(); }
-            else if (name === 'chat') { subChatView.classList.remove('hidden'); renderSentMessagesHistory(); syncChatFontButtons(); }
-            else {
-                extraSubContent.innerHTML = '<div class="text-sm text-zinc-500 text-center py-8">Coming soon.</div>';
-                subExtraView.classList.remove('hidden');
-            }
-            settingsSubScreen.classList.remove('hidden');
-        }
-
-        function renderAddedAccounts() {
-            const list = $('addedAccountsList');
-            if (!list || !currentUser) return;
-            const accounts = loadAccounts().filter(a => a.username.toLowerCase() !== currentUser.username.toLowerCase());
-            if (accounts.length === 0) { list.innerHTML = ''; return; }
-            list.innerHTML = accounts.map(a => `
-                <button type="button" data-switch-account="${escapeHtml(a.username)}" class="btn-press w-full flex items-center gap-2 px-3 py-2 rounded-2xl border border-black/10 dark:border-white/10 text-left hover:bg-black/[0.03] dark:hover:bg-white/[0.04]">
-                    <div class="w-7 h-7 rounded-full bg-zinc-200 dark:bg-zinc-800 flex items-center justify-center text-[11px] font-bold">${getInitials(a.displayName || a.username)}</div>
-                    <div class="flex-1 min-w-0">
-                        <div class="text-[12px] font-semibold truncate">${escapeHtml(a.displayName || a.username)}</div>
-                        <div class="text-[10.5px] text-zinc-500 truncate">@${escapeHtml(a.username)}</div>
-                    </div>
-                </button>
-            `).join('');
-            list.querySelectorAll('[data-switch-account]').forEach(btn => {
-                btn.addEventListener('click', async () => {
-                    const acc = findAccount(btn.getAttribute('data-switch-account'));
-                    if (acc) { signOut(); await signInUser(acc); }
-                });
-            });
-        }
-
-        function renderSentMessagesHistory() {
-            if (!currentUser) return;
-            const all = [];
-            conversations.forEach(c => (c.messages || []).forEach(m => {
-                if (m.senderUsername && m.senderUsername.toLowerCase() === currentUser.username.toLowerCase()) all.push({ ...m, convTitle: c.username });
-            }));
-            createdServers.forEach(s => (s.messages || []).forEach(m => {
-                if (m.senderUsername && m.senderUsername.toLowerCase() === currentUser.username.toLowerCase()) all.push({ ...m, convTitle: s.name });
-            }));
-            all.sort((a, b) => b.timestamp - a.timestamp);
-            const badge = $('sentMessagesCountBadge');
-            if (badge) badge.textContent = String(all.length);
-            const list = $('sentMessagesHistoryList');
-            if (!list) return;
-            if (all.length === 0) { list.innerHTML = '<div class="text-xs text-zinc-500 text-center py-6">No sent messages yet.</div>'; return; }
-            list.innerHTML = all.slice(0, 30).map(m => `
-                <div class="p-2.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.03]">
-                    <div class="flex items-center justify-between gap-2 mb-1">
-                        <span class="text-[11px] font-semibold text-zinc-700 dark:text-zinc-300 truncate">${escapeHtml(m.convTitle)}</span>
-                        <span class="text-[10px] text-zinc-500 shrink-0">${new Date(m.timestamp).toLocaleString()}</span>
-                    </div>
-                    <p class="text-[12px] text-zinc-800 dark:text-zinc-200 whitespace-pre-wrap break-words">${escapeHtml(m.text)}</p>
-                </div>
-            `).join('');
-        }
-
+        /* Account view */
         $('accChangePhotoBtn').addEventListener('click', () => $('accPhotoFileInput').click());
         $('accPhotoFileInput').addEventListener('change', (e) => {
-            const file = e.target.files[0];
+            const file = e.target.files && e.target.files[0];
             if (!file) return;
             const reader = new FileReader();
-            reader.onload = (ev) => {
-                userSettings.avatarDataUrl = ev.target.result;
+            reader.onload = () => {
+                userSettings.avatarDataUrl = String(reader.result || '');
                 persistUserData();
                 syncProfileSettingsUI();
+                renderConversationList();
                 showToast('Photo updated');
             };
             reader.readAsDataURL(file);
+            e.target.value = '';
         });
-        $('accSaveDisplayNameBtn').addEventListener('click', () => {
-            const name = $('accDisplayNameInput').value.trim();
-            if (!name) return;
-            userSettings.displayName = name;
+
+        $('accSaveDisplayNameBtn').addEventListener('click', async () => {
+            const val = $('accDisplayNameInput').value.trim();
+            if (val.length < 2) { showToast('Display name too short'); return; }
+            userSettings.displayName = val;
+            if (currentUser) {
+                currentUser.displayName = val;
+                const cached = findAccountCached(currentUser.username);
+                if (cached) cached.displayName = val;
+                try {
+                    if (firebaseReady) {
+                        await setDoc(doc(db, 'accounts', currentUser.username.toLowerCase()), { displayName: val }, { merge: true });
+                    }
+                } catch (e) { console.warn('Account update failed:', e); }
+            }
             persistUserData();
             syncProfileSettingsUI();
-            showToast('Name updated');
+            renderConversationList();
+            showToast('Display name updated');
         });
+
         $('accBioInput').addEventListener('input', () => {
-            userSettings.bio = $('accBioInput').value;
-            $('accBioCount').textContent = String(userSettings.bio.length);
+            const v = $('accBioInput').value;
+            if ($('accBioCount')) $('accBioCount').textContent = String(v.length);
+            userSettings.bio = v;
             persistUserData();
-            if ($('settingsProfileBio')) $('settingsProfileBio').textContent = userSettings.bio || 'No bio yet.';
+            if ($('settingsProfileBio')) $('settingsProfileBio').textContent = v || 'No bio yet.';
         });
+
         $('accPublicPostsToggle').addEventListener('click', () => {
             userSettings.publicPosts = !userSettings.publicPosts;
             persistUserData();
             syncProfileSettingsUI();
         });
+
         $('privacyActivityToggle').addEventListener('click', () => {
             userSettings.activityStatus = !userSettings.activityStatus;
             persistUserData();
             syncProfileSettingsUI();
         });
-        ['visFriendsCheck', 'visFollowersCheck', 'visFollowingCheck'].forEach(id => $(id).addEventListener('change', persistPrivacyFromChecks));
+
+        $('visFriendsCheck').addEventListener('change', persistPrivacyFromChecks);
+        $('visFollowersCheck').addEventListener('change', persistPrivacyFromChecks);
+        $('visFollowingCheck').addEventListener('change', persistPrivacyFromChecks);
+
         $('visEveryoneBtn').addEventListener('click', () => {
-            $('visFriendsCheck').checked = true; $('visFollowersCheck').checked = true; $('visFollowingCheck').checked = true;
+            $('visFriendsCheck').checked = true;
+            $('visFollowersCheck').checked = true;
+            $('visFollowingCheck').checked = true;
             persistPrivacyFromChecks();
         });
         $('visNoOneBtn').addEventListener('click', () => {
-            $('visFriendsCheck').checked = false; $('visFollowersCheck').checked = false; $('visFollowingCheck').checked = false;
+            $('visFriendsCheck').checked = false;
+            $('visFollowersCheck').checked = false;
+            $('visFollowingCheck').checked = false;
             persistPrivacyFromChecks();
         });
 
-        $('schemeLightCard').addEventListener('click', () => { userSettings.theme = 'light'; persistUserData(); applyUserSettings(); syncProfileSettingsUI(); });
-        $('schemeDarkCard').addEventListener('click', () => { userSettings.theme = 'dark'; persistUserData(); applyUserSettings(); syncProfileSettingsUI(); });
+        $('toggleWhoCanSeeBtn').addEventListener('click', () => {
+            const panel = $('whoCanSeeOptionsPanel');
+            if (panel) panel.classList.toggle('hidden');
+        });
 
-        const ACCENT_COLORS = ['#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#06b6d4', '#10b981', '#84cc16', '#eab308'];
+        /* Appearance */
+        const ACCENT_SWATCHES = ['#f97316', '#ef4444', '#ec4899', '#8b5cf6', '#3b82f6', '#10b981', '#eab308', '#64748b'];
+
         function renderAppearanceSwatches() {
             const row = $('appearanceSwatchesRow');
             if (!row) return;
             const current = (userSettings.accentHex || '#f97316').toLowerCase();
-            row.innerHTML = ACCENT_COLORS.map(c => `
-                <button type="button" data-accent="${c}" class="btn-press w-7 h-7 rounded-full border-2 ${current === c.toLowerCase() ? 'border-zinc-900 dark:border-white' : 'border-transparent'}" style="background-color:${c}"></button>
-            `).join('');
-            row.querySelectorAll('[data-accent]').forEach(btn => {
-                btn.addEventListener('click', () => {
-                    userSettings.accentHex = btn.getAttribute('data-accent');
-                    persistUserData();
+            row.innerHTML = ACCENT_SWATCHES.map(hex => `
+                <button type="button" data-accent="${hex}" class="btn-press w-7 h-7 rounded-full border-2 ${current === hex.toLowerCase() ? 'border-zinc-900 dark:border-white' : 'border-transparent'}" style="background:${hex}"></button>`).join('');
+            row.querySelectorAll('[data-accent]').forEach(b => {
+                b.onclick = () => {
+                    userSettings.accentHex = b.getAttribute('data-accent');
                     applyUserSettings();
-                    renderAppearanceSwatches();
-                    $('customAccentHexInput').value = userSettings.accentHex.toUpperCase();
-                });
+                    persistUserData();
+                    syncProfileSettingsUI();
+                };
             });
         }
+
         $('customAccentHexInput').addEventListener('change', () => {
             const v = $('customAccentHexInput').value.trim();
-            if (/^#[0-9a-fA-F]{6}$/.test(v)) {
-                userSettings.accentHex = v;
-                persistUserData();
-                applyUserSettings();
-                renderAppearanceSwatches();
-            }
+            if (!/^#[0-9a-fA-F]{6}$/.test(v)) { showToast('Enter a hex color like #F97316'); return; }
+            userSettings.accentHex = v;
+            applyUserSettings();
+            persistUserData();
+            syncProfileSettingsUI();
         });
-        document.querySelectorAll('.chat-font-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                userSettings.chatFont = btn.getAttribute('data-chat-font');
-                persistUserData();
-                syncChatFontButtons();
-                applyUserSettings();
-            });
+
+        $('schemeLightCard').addEventListener('click', () => {
+            userSettings.theme = 'light';
+            applyUserSettings();
+            syncSchemeCards();
+            persistUserData();
         });
+        $('schemeDarkCard').addEventListener('click', () => {
+            userSettings.theme = 'dark';
+            applyUserSettings();
+            syncSchemeCards();
+            persistUserData();
+        });
+
+        /* Chat settings */
         function syncChatFontButtons() {
-            document.querySelectorAll('.chat-font-btn').forEach(btn => {
-                const isActive = (btn.getAttribute('data-chat-font') || '') === (userSettings.chatFont || '');
-                btn.className = `chat-font-btn btn-press py-2 px-2.5 rounded-xl border text-xs font-semibold ${isActive ? 'border-sky-500 bg-sky-500/10 text-sky-600 dark:text-sky-400' : 'border-black/15 dark:border-white/15'}`;
+            document.querySelectorAll('.chat-font-btn').forEach(b => {
+                const isActive = (b.getAttribute('data-chat-font') || '') === (userSettings.chatFont || 'Inter, sans-serif');
+                b.className = `chat-font-btn btn-press py-2 px-2.5 rounded-xl border text-xs font-semibold ${isActive ? 'border-zinc-900 dark:border-white bg-black/[0.05] dark:bg-white/[0.1]' : 'border-black/15 dark:border-white/15'}`;
             });
         }
 
-        $('secLogoutBtn').addEventListener('click', signOut);
-        $('secChangePasswordBtn').addEventListener('click', () => showToast('Password change coming soon'));
-        $('secAddAccountBtn').addEventListener('click', () => { settingsScreen.classList.add('hidden'); settingsSubScreen.classList.add('hidden'); showAuthScreen(); setAuthMode('signup'); });
+        document.querySelectorAll('.chat-font-btn').forEach(b => {
+            b.addEventListener('click', () => {
+                userSettings.chatFont = b.getAttribute('data-chat-font') || 'Inter, sans-serif';
+                applyUserSettings();
+                syncChatFontButtons();
+                persistUserData();
+                renderMessages();
+            });
+        });
 
-        document.addEventListener('keydown', (e) => {
-            if (e.key === 'Shift' && !isShiftPressed) { isShiftPressed = true; document.body.classList.add('shift-held'); }
+        function renderSentMessages() {
+            const list = $('sentMessagesHistoryList');
+            const badge = $('sentMessagesCountBadge');
+            if (!list) return;
+            const me = currentUser ? currentUser.username.toLowerCase() : '';
+            const all = [];
+
+            Object.keys(convMessages).forEach(cid => {
+                (convMessages[cid] || []).forEach(m => {
+                    if ((m.senderLower || '') === me) all.push(m);
+                });
+            });
+            createdServers.forEach(s => {
+                (s.messages || []).forEach(m => {
+                    if ((m.senderLower || '') === me) all.push(m);
+                });
+            });
+
+            all.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            if (badge) badge.textContent = String(all.length);
+
+            if (!all.length) {
+                list.innerHTML = '<div class="text-[11.5px] text-zinc-500 dark:text-zinc-400">No sent messages yet.</div>';
+                return;
+            }
+
+            list.innerHTML = all.slice(0, 60).map(m => `
+                <div class="p-3 rounded-2xl border border-black/10 dark:border-white/10">
+                    <div class="text-[12.5px] text-zinc-800 dark:text-zinc-100 whitespace-pre-wrap break-words">${escapeHtml(m.text || '')}</div>
+                    <div class="text-[10.5px] text-zinc-500 dark:text-zinc-400 mt-1">${new Date(m.timestamp || Date.now()).toLocaleString()}</div>
+                </div>`).join('');
+        }
+
+        /* Security */
+        $('secChangePasswordBtn').addEventListener('click', async () => {
+            if (!currentUser || !currentAccount) return;
+            const cur = window.prompt('Enter your current password');
+            if (cur === null) return;
+            const curHash = await hashPassword(cur);
+            if (curHash !== currentAccount.passwordHash) { showToast('Current password is incorrect'); return; }
+            const np = window.prompt('Enter a new password (min 6 characters)');
+            if (!np || np.length < 6) { showToast('Password must be at least 6 characters'); return; }
+            try {
+                const newHash = await hashPassword(np);
+                currentAccount.passwordHash = newHash;
+                const cached = findAccountCached(currentUser.username);
+                if (cached) cached.passwordHash = newHash;
+                if (firebaseReady) {
+                    await setDoc(doc(db, 'accounts', currentUser.username.toLowerCase()), { passwordHash: newHash }, { merge: true });
+                }
+                showToast('Password updated');
+            } catch (e) { console.warn(e); showToast('Could not update password'); }
         });
-        document.addEventListener('keyup', (e) => {
-            if (e.key === 'Shift') { isShiftPressed = false; document.body.classList.remove('shift-held'); }
+
+        $('secAddAccountBtn').addEventListener('click', () => {
+            signOut();
         });
+        $('secLogoutBtn').addEventListener('click', () => signOut());
+
+        function renderAddedAccounts() {
+            const wrap = $('addedAccountsList');
+            if (!wrap) return;
+            const added = getAddedAccounts().filter(u => !currentUser || u.toLowerCase() !== currentUser.username.toLowerCase());
+            if (!added.length) {
+                wrap.innerHTML = '<div class="text-[11px] text-zinc-500 dark:text-zinc-400 px-1">No other accounts on this device.</div>';
+                return;
+            }
+            wrap.innerHTML = added.map(u => `
+                <button type="button" data-switch-account="${escapeHtml(u)}" class="btn-press w-full px-3.5 py-2.5 rounded-2xl bg-black/[0.04] dark:bg-white/[0.06] text-left flex items-center justify-between">
+                    <span class="text-[12.5px] font-semibold">@${escapeHtml(u)}</span>
+                    <span class="text-[11px] text-zinc-500">Switch</span>
+                </button>`).join('');
+            wrap.querySelectorAll('[data-switch-account]').forEach(b => {
+                b.onclick = () => {
+                    const u = b.getAttribute('data-switch-account');
+                    signOut();
+                    $('signinUsername').value = u;
+                    $('signinPassword').focus();
+                };
+            });
+        }
 
         /* =========================================================
-           Boot
+           Init
         ========================================================= */
-        (async function boot() {
-            applyUserSettings();
-            if (!firebaseReady) {
-                setFirebaseStatus(false, 'Firebase not configured');
-                showToast('Firebase config missing — replace apiKey etc.');
-            } else {
-                try {
-                    await loadAccountsFromFirestore();
-                    setFirebaseStatus(true, `Connected: ${firebaseConfig.projectId}`);
-                    loadAllUserDataFromFirestore().catch(() => {});
-                } catch (e) {
-                    console.warn('Boot load failed:', e);
-                    setFirebaseStatus(false, 'Connection failed');
-                    // Fallback: cached accounts
+        (async function init() {
+            syncThemeIcon();
+            if (firebaseReady) {
+                setFirebaseStatus(true, 'Connected');
+                try { await loadAccountsFromFirestore(); } catch (e) { console.warn('accounts load failed', e); }
+                try { await loadAllUserDataFromFirestore(); } catch (e) {}
+                renderSavedAccountChips();
+
+                const saved = localStorage.getItem(SESSION_KEY);
+                if (saved) {
                     try {
-                        const cached = JSON.parse(localStorage.getItem(ACCOUNTS_CACHE_KEY) || '[]');
-                        _accountsCache = Array.isArray(cached) ? cached : [];
-                    } catch (e2) {}
+                        const acc = await fetchAccountFromFirestore(saved);
+                        if (acc) await signInUser(acc);
+                    } catch (e) { console.warn('Auto sign-in failed', e); }
                 }
+            } else {
+                setFirebaseStatus(false, 'Offline');
             }
-            const saved = localStorage.getItem(SESSION_KEY);
-            if (saved) {
-                const acc = findAccount(saved);
-                if (acc) { await signInUser(acc); return; }
-            }
-            showAuthScreen();
         })();
     </script>
 </body>
