@@ -155,7 +155,6 @@
                 </header>
             </div>
 
-            <!-- FIX: Moments feature ("You" circle + "No active moments yet") removed completely -->
             <div id="chatsTopExtras" class="px-4 pb-2 shrink-0 select-none">
                 <div class="flex items-center gap-2">
                     <button type="button" data-filter="all" class="filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white/20 dark:text-white transition-colors">All</button>
@@ -183,24 +182,15 @@
                             <svg class="absolute left-3 top-3 w-4 h-4 text-zinc-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
                         </div>
                     </div>
-                    <!-- FIX: Added Requests tab -->
-                    <div class="px-4 flex items-center gap-5 border-b border-black/10 dark:border-white/10 shrink-0">
+                    <div class="px-4 flex items-center gap-6 border-b border-black/10 dark:border-white/10 shrink-0">
                         <button id="tabFriends" class="pb-2 text-[13px] font-bold border-b-2 border-zinc-900 dark:border-white text-zinc-900 dark:text-white">Friends</button>
                         <button id="tabFollowing" class="pb-2 text-[13px] font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 border-b-2 border-transparent">Following</button>
                         <button id="tabFollowers" class="pb-2 text-[13px] font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 border-b-2 border-transparent">Followers</button>
-                        <button id="tabRequests" class="pb-2 text-[13px] font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 border-b-2 border-transparent relative">
-                            Requests
-                            <span id="requestsBadge" class="hidden absolute -top-0.5 -right-3 min-w-[16px] h-[16px] px-1 rounded-full bg-red-500 text-white text-[9px] font-bold flex items-center justify-center">0</span>
-                        </button>
                     </div>
                     <div id="exploreListContainer" class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-3 flex flex-col gap-1"></div>
                 </div>
 
                 <div id="otherTabEmptyState" class="hidden flex-1 min-h-0 flex flex-col overflow-y-auto no-scrollbar px-6 py-4 text-center">
-                    <div id="communitiesServersSection" class="hidden w-full text-left mb-4">
-                        <div class="text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2 px-1">Your Servers</div>
-                        <div id="createdServersList" class="flex flex-col gap-1.5"></div>
-                    </div>
                     <div id="otherTabEmptyHero" class="flex-1 flex flex-col items-center justify-center">
                         <div id="centerIconBox" class="animate-float-icon w-20 h-20 rounded-3xl bg-black/5 dark:bg-white/10 backdrop-blur-md border border-black/10 dark:border-white/15 flex items-center justify-center text-zinc-900 dark:text-zinc-100 shadow-xs mb-4">
                             <svg class="w-9 h-9" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-4 4v-4z"/></svg>
@@ -710,7 +700,6 @@
     <script type="module">
         /* =========================================================
            Firebase
-           FIX: added `query`, `where` for conversation discovery
         ========================================================= */
         import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
         import { initializeFirestore, doc, getDoc, setDoc, collection, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
@@ -803,7 +792,7 @@
         });
 
         /* =========================================================
-           Local caches (mirrors of Firestore docs)
+           Local caches
         ========================================================= */
         const SESSION_KEY = 'chatbox_session_v1';
         const ACCOUNTS_CACHE_KEY = 'chatbox_accounts_cache_v2';
@@ -812,6 +801,8 @@
         let _accountsCache = [];
         let _userDataCache = {};
         let _currentUserUnsub = null;
+        let _accountsUnsub = null;
+        let _sharedConvUnsub = null;
         let _saveTimer = null;
 
         function setFirebaseStatus(ok, msg) {
@@ -826,17 +817,6 @@
             const snap = await getDocs(collection(db, 'accounts'));
             _accountsCache = snap.docs.map(d => d.data());
             try { localStorage.setItem(ACCOUNTS_CACHE_KEY, JSON.stringify(_accountsCache)); } catch (e) {}
-        }
-
-        async function loadAllUserDataFromFirestore() {
-            if (!firebaseReady) return;
-            try {
-                const snap = await getDocs(collection(db, 'userdata'));
-                _userDataCache = {};
-                snap.docs.forEach(d => { _userDataCache[d.id] = d.data(); });
-            } catch (e) {
-                console.warn('Bulk userdata load failed (may be permissions):', e);
-            }
         }
 
         async function fetchUserDataFromFirestore(username) {
@@ -869,8 +849,6 @@
             await setDoc(doc(db, 'userdata', username.toLowerCase()), payload);
         }
 
-        function loadAccounts() { return _accountsCache; }
-
         function findAccountCached(username) {
             const u = String(username || '').trim().toLowerCase();
             return _accountsCache.find(a => a.username.toLowerCase() === u) || null;
@@ -890,7 +868,6 @@
             return 'fnv' + (h >>> 0).toString(16);
         }
 
-        /* FIX: added friendRequestsSent / friendRequestsReceived */
         function defaultSettings(username, displayName) {
             return {
                 displayName: displayName || username,
@@ -903,9 +880,7 @@
                 theme: 'dark',
                 chatFont: 'Inter, sans-serif',
                 following: [],
-                friends: [],
-                friendRequestsSent: [],
-                friendRequestsReceived: []
+                friends: []
             };
         }
 
@@ -939,8 +914,6 @@
         let contextTargetId = null;
         let activeReplyTo = null;
         let activeEditId = null;
-        let suppressRowClickUntil = 0;
-        let isShiftPressed = false;
         let viewingProfileUsername = null;
 
         const convMessages = {};
@@ -1011,10 +984,8 @@
             syncProfileSettingsUI();
         }
 
-        /* =========================================================
-           FIX: Friend Requests (approval required)
-        ========================================================= */
-        async function sendFriendRequest(targetUsername) {
+        /* REVERTED to instant friend toggle (per "restart everything") */
+        async function toggleFriend(targetUsername) {
             if (!currentUser) return;
             const target = String(targetUsername || '').trim();
             if (!target) return;
@@ -1025,191 +996,37 @@
             if (!targetAcc) { showToast('Account not found'); return; }
 
             if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
-            if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
-
-            if (userSettings.friends.map(u => u.toLowerCase()).includes(target.toLowerCase())) {
-                showToast(`Already friends with @${targetAcc.username}`);
-                return;
-            }
-            if (userSettings.friendRequestsSent.map(u => u.toLowerCase()).includes(target.toLowerCase())) {
-                showToast('Friend request already pending');
-                return;
-            }
+            const isFriend = userSettings.friends.map(u => u.toLowerCase()).includes(target.toLowerCase());
 
             const theirBlob = readUserBlob(target);
-            const theirSent = (theirBlob.settings.friendRequestsSent || []).map(u => u.toLowerCase());
-            if (theirSent.includes(currentUser.username.toLowerCase())) {
-                await acceptFriendRequest(target);
-                return;
-            }
-
-            userSettings.friendRequestsSent.push(targetAcc.username);
-
-            if (!Array.isArray(theirBlob.settings.friendRequestsReceived)) theirBlob.settings.friendRequestsReceived = [];
-            if (!theirBlob.settings.friendRequestsReceived.map(u => u.toLowerCase()).includes(currentUser.username.toLowerCase())) {
-                theirBlob.settings.friendRequestsReceived.push(currentUser.username);
-            }
-
-            persistUserData();
-            try {
-                await writeUserDataToFirestore(targetAcc.username, {
-                    settings: theirBlob.settings,
-                    conversations: theirBlob.conversations,
-                    createdServers: theirBlob.createdServers
-                });
-            } catch (e) { console.warn('Request write failed:', e); }
-
-            showToast(`Friend request sent to @${targetAcc.username}`);
-            if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === target.toLowerCase()) {
-                renderProfileModal(viewingProfileUsername);
-            }
-            syncProfileSettingsUI();
-            renderExploreList();
-        }
-
-        async function cancelFriendRequest(targetUsername) {
-            if (!currentUser) return;
-            const target = String(targetUsername || '').trim();
-            if (!target) return;
-            const targetAcc = findAccount(target);
-            if (!targetAcc) return;
-
-            userSettings.friendRequestsSent = (userSettings.friendRequestsSent || [])
-                .filter(u => u.toLowerCase() !== target.toLowerCase());
-
-            const theirBlob = readUserBlob(target);
-            theirBlob.settings.friendRequestsReceived = (theirBlob.settings.friendRequestsReceived || [])
-                .filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
-
-            persistUserData();
-            try {
-                await writeUserDataToFirestore(targetAcc.username, {
-                    settings: theirBlob.settings,
-                    conversations: theirBlob.conversations,
-                    createdServers: theirBlob.createdServers
-                });
-            } catch (e) { console.warn('Cancel write failed:', e); }
-
-            showToast(`Request to @${targetAcc.username} cancelled`);
-            if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === target.toLowerCase()) {
-                renderProfileModal(viewingProfileUsername);
-            }
-            syncProfileSettingsUI();
-            renderExploreList();
-        }
-
-        async function acceptFriendRequest(fromUsername) {
-            if (!currentUser) return;
-            const from = String(fromUsername || '').trim();
-            if (!from) return;
-            const fromAcc = findAccount(from);
-            if (!fromAcc) { showToast('Account not found'); return; }
-
-            if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
-            if (!userSettings.friends.map(u => u.toLowerCase()).includes(from.toLowerCase())) {
-                userSettings.friends.push(fromAcc.username);
-            }
-
-            userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || [])
-                .filter(u => u.toLowerCase() !== from.toLowerCase());
-
-            const theirBlob = readUserBlob(from);
             if (!Array.isArray(theirBlob.settings.friends)) theirBlob.settings.friends = [];
-            if (!theirBlob.settings.friends.map(u => u.toLowerCase()).includes(currentUser.username.toLowerCase())) {
+
+            if (isFriend) {
+                userSettings.friends = userSettings.friends.filter(u => u.toLowerCase() !== target.toLowerCase());
+                theirBlob.settings.friends = theirBlob.settings.friends.filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
+                showToast(`Unfriended @${targetAcc.username}`);
+            } else {
+                userSettings.friends.push(targetAcc.username);
                 theirBlob.settings.friends.push(currentUser.username);
+                showToast(`Now friends with @${targetAcc.username}`);
             }
-            theirBlob.settings.friendRequestsSent = (theirBlob.settings.friendRequestsSent || [])
-                .filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
 
             persistUserData();
             try {
-                await writeUserDataToFirestore(fromAcc.username, {
+                await writeUserDataToFirestore(targetAcc.username, {
                     settings: theirBlob.settings,
                     conversations: theirBlob.conversations,
                     createdServers: theirBlob.createdServers
                 });
-            } catch (e) { console.warn('Accept write failed:', e); }
+            } catch (e) { console.warn('Target save failed:', e); }
 
-            showToast(`Now friends with @${fromAcc.username}`);
-            if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === from.toLowerCase()) {
+            if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === target.toLowerCase()) {
                 renderProfileModal(viewingProfileUsername);
             }
+            if (activeTab === 'followers') renderExploreList();
             syncProfileSettingsUI();
-            renderExploreList();
-        }
-
-        async function declineFriendRequest(fromUsername) {
-            if (!currentUser) return;
-            const from = String(fromUsername || '').trim();
-            if (!from) return;
-            const fromAcc = findAccount(from);
-
-            userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || [])
-                .filter(u => u.toLowerCase() !== from.toLowerCase());
-
-            if (fromAcc) {
-                const theirBlob = readUserBlob(from);
-                theirBlob.settings.friendRequestsSent = (theirBlob.settings.friendRequestsSent || [])
-                    .filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
-                try {
-                    await writeUserDataToFirestore(fromAcc.username, {
-                        settings: theirBlob.settings,
-                        conversations: theirBlob.conversations,
-                        createdServers: theirBlob.createdServers
-                    });
-                } catch (e) { console.warn('Decline write failed:', e); }
-            }
-
-            persistUserData();
-            showToast('Friend request declined');
-            syncProfileSettingsUI();
-            renderExploreList();
-        }
-
-        async function toggleFriend(targetUsername) {
-            if (!currentUser) return;
-            const target = String(targetUsername || '').trim();
-            if (!target) return;
-            if (target.toLowerCase() === currentUser.username.toLowerCase()) return;
-
-            const myFriends = (userSettings.friends || []).map(u => u.toLowerCase());
-            if (myFriends.includes(target.toLowerCase())) {
-                const targetAcc = findAccount(target);
-                if (!targetAcc) return;
-                userSettings.friends = userSettings.friends.filter(u => u.toLowerCase() !== target.toLowerCase());
-                const theirBlob = readUserBlob(target);
-                theirBlob.settings.friends = (theirBlob.settings.friends || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
-                persistUserData();
-                try {
-                    await writeUserDataToFirestore(targetAcc.username, {
-                        settings: theirBlob.settings,
-                        conversations: theirBlob.conversations,
-                        createdServers: theirBlob.createdServers
-                    });
-                } catch (e) {}
-                showToast(`Unfriended @${targetAcc.username}`);
-                if (viewingProfileUsername) renderProfileModal(viewingProfileUsername);
-                syncProfileSettingsUI();
-                renderExploreList();
-                return;
-            }
-
-            const sent = (userSettings.friendRequestsSent || []).map(u => u.toLowerCase());
-            const received = (userSettings.friendRequestsReceived || []).map(u => u.toLowerCase());
-
-            if (received.includes(target.toLowerCase())) {
-                await acceptFriendRequest(target);
-            } else if (sent.includes(target.toLowerCase())) {
-                await cancelFriendRequest(target);
-            } else {
-                await sendFriendRequest(target);
-            }
         }
         window.toggleFriend = toggleFriend;
-        window.sendFriendRequest = sendFriendRequest;
-        window.acceptFriendRequest = acceptFriendRequest;
-        window.declineFriendRequest = declineFriendRequest;
-        window.cancelFriendRequest = cancelFriendRequest;
 
         /* =========================================================
            Screen refs
@@ -1225,8 +1042,6 @@
         const authTabSignin = $('authTabSignin');
         const authTabSignup = $('authTabSignup');
         const authSubtitle = $('authSubtitle');
-
-        const settingsMainBody = settingsScreen ? settingsScreen.children[1] : null;
         const settingsSubScreen = $('settingsSubScreen');
         const subSettingsTitle = $('subSettingsTitle');
         const subAccountView = $('subAccountView');
@@ -1236,7 +1051,6 @@
         const subChatView = $('subChatView');
         const subExtraView = $('subExtraView');
         const extraSubContent = $('extraSubContent');
-
         const messagesList = $('messagesList');
         const chatSendForm = $('chatSendForm');
         const chatMessageInput = $('chatMessageInput');
@@ -1247,23 +1061,17 @@
         const composerContextBar = $('composerContextBar');
         const composerContextLabel = $('composerContextLabel');
         const composerContextPreview = $('composerContextPreview');
-
         const dmConversationsList = $('dmConversationsList');
         const dmEmptyFilterState = $('dmEmptyFilterState');
         const dmEmptyLabel = $('dmEmptyLabel');
         const dmContextMenu = $('dmContextMenu');
-
         const headerTitle = $('headerTitle');
         const chatsTopExtras = $('chatsTopExtras');
         const chatsListContainer = $('chatsListContainer');
         const otherTabEmptyState = $('otherTabEmptyState');
-        const otherTabEmptyHero = $('otherTabEmptyHero');
         const centerText = $('centerText');
-        const communitiesServersSection = $('communitiesServersSection');
-        const createdServersList = $('createdServersList');
         const createServerBtnWrap = $('createServerBtnWrap');
         const newChatFab = $('newChatFab');
-
         const followersTabContainer = $('followersTabContainer');
         const exploreSearchInput = $('exploreSearchInput');
         const exploreListContainer = $('exploreListContainer');
@@ -1450,8 +1258,6 @@
             if (!userSettings.displayName) userSettings.displayName = account.displayName || account.username;
             if (!Array.isArray(userSettings.following)) userSettings.following = [];
             if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
-            if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
-            if (!Array.isArray(userSettings.friendRequestsReceived)) userSettings.friendRequestsReceived = [];
 
             conversations = (userBlob.conversations || []).filter(c => {
                 if (!c) return false;
@@ -1472,8 +1278,9 @@
             renderConversationList();
             renderAddedAccounts();
             syncConversationSubscriptions();
-            /* FIX: discover shared conversations from Firestore */
-            discoverSharedConversations();
+            /* FIX: live listener for shared conversations (DM sync fix) */
+            startSharedConversationListener();
+            startAccountsListener();
             switchTab('chats');
 
             authScreen.classList.add('hidden');
@@ -1484,70 +1291,94 @@
             settingsSubScreen.classList.add('hidden');
             profileModal.classList.add('hidden');
             mainScreen.classList.add('animate-frame-enter');
+            /* FIX: keep + icon hidden until user visits Communities */
+            if (createServerBtnWrap) createServerBtnWrap.classList.add('hidden');
 
             setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
             attachRealtimeSync();
         }
 
         /* =========================================================
-           FIX: DM Discovery — makes sure you see shared conversations
+           FIX: LIVE shared conversation listener (DM sync fix)
         ========================================================= */
-        async function discoverSharedConversations() {
+        function startSharedConversationListener() {
             if (!currentUser || !firebaseReady) return;
+            if (_sharedConvUnsub) return; // already running
             const myKey = currentUser.username.toLowerCase();
+
             try {
                 const q = query(
                     collection(db, 'conversations'),
                     where('participants', 'array-contains', myKey)
                 );
-                const snap = await getDocs(q);
-                let changed = false;
+                _sharedConvUnsub = onSnapshot(q, (snap) => {
+                    let anyChange = false;
 
-                for (const d of snap.docs) {
-                    const data = d.data() || {};
-                    const convId = d.id;
-                    if (String(convId).startsWith('server_')) continue;
+                    snap.forEach(d => {
+                        const data = d.data() || {};
+                        const convId = d.id;
+                        if (String(convId).startsWith('server_')) return;
 
-                    const existing = conversations.find(c => c.id === convId);
-                    if (existing) {
-                        if (Array.isArray(data.messages)) convMessages[convId] = data.messages;
-                        if (data.lastActivity) existing.lastActivity = data.lastActivity;
-                        continue;
-                    }
+                        const msgs = Array.isArray(data.messages) ? data.messages : [];
+                        const existing = conversations.find(c => c.id === convId);
 
-                    const participants = Array.isArray(data.participants) ? data.participants : [];
-                    const peerKey = participants.find(p => p && p !== myKey);
-                    const peerAcc = peerKey ? findAccount(peerKey) : null;
-                    const msgs = Array.isArray(data.messages) ? data.messages : [];
-
-                    conversations.push({
-                        id: convId,
-                        peerUsername: peerAcc ? peerAcc.username : (peerKey || ''),
-                        peerDisplayName: peerAcc ? (peerAcc.displayName || peerAcc.username) : (peerKey || 'Unknown'),
-                        messages: [],
-                        unreadCount: 0,
-                        lastActivity: data.lastActivity || Date.now(),
-                        timeLabel: msgs.length ? formatTime(msgs[msgs.length - 1].timestamp) : '',
-                        pinned: false,
-                        muted: false,
-                        archived: false
+                        if (existing) {
+                            convMessages[convId] = msgs;
+                            if (data.lastActivity) existing.lastActivity = data.lastActivity;
+                            if (msgs.length > 0) {
+                                existing.timeLabel = formatTime(msgs[msgs.length - 1].timestamp);
+                            }
+                            anyChange = true;
+                        } else {
+                            const participants = Array.isArray(data.participants) ? data.participants : [];
+                            const peerKey = participants.find(p => p && p !== myKey);
+                            const peerAcc = peerKey ? findAccount(peerKey) : null;
+                            conversations.push({
+                                id: convId,
+                                peerUsername: peerAcc ? peerAcc.username : (peerKey || ''),
+                                peerDisplayName: peerAcc ? (peerAcc.displayName || peerAcc.username) : (peerKey || 'Unknown'),
+                                messages: [],
+                                unreadCount: 0,
+                                lastActivity: data.lastActivity || Date.now(),
+                                timeLabel: msgs.length ? formatTime(msgs[msgs.length - 1].timestamp) : '',
+                                pinned: false,
+                                muted: false,
+                                archived: false,
+                                participants: participants
+                            });
+                            convMessages[convId] = msgs;
+                            anyChange = true;
+                        }
                     });
-                    convMessages[convId] = msgs;
-                    changed = true;
-                }
 
-                if (changed) {
-                    syncConversationSubscriptions();
+                    if (anyChange) {
+                        syncConversationSubscriptions();
+                        persistUserData();
+                    }
                     renderConversationList();
-                    persistUserData();
-                }
+                    if (activeConversationId) renderMessages();
+                }, (err) => {
+                    console.warn('Shared conversation listener error:', err);
+                });
             } catch (e) {
-                console.warn('discoverSharedConversations failed:', e);
+                console.warn('Failed to start shared conversation listener:', e);
             }
         }
 
+        /* Account list live updates */
+        function startAccountsListener() {
+            if (!firebaseReady) return;
+            if (_accountsUnsub) return;
+            _accountsUnsub = onSnapshot(collection(db, 'accounts'), (snap) => {
+                _accountsCache = snap.docs.map(d => d.data());
+                try { localStorage.setItem(ACCOUNTS_CACHE_KEY, JSON.stringify(_accountsCache)); } catch (e) {}
+                if (activeTab === 'followers') renderExploreList();
+                renderConversationList();
+            }, (err) => console.warn('Accounts listener error:', err));
+        }
+
         /* =========================================================
-           Realtime sync
+           Realtime sync (userdata)
         ========================================================= */
         function attachRealtimeSync() {
             if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
@@ -1564,8 +1395,6 @@
                 userSettings = Object.assign(defaultSettings(currentUser.username), data.settings || {});
                 if (!Array.isArray(userSettings.following)) userSettings.following = [];
                 if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
-                if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
-                if (!Array.isArray(userSettings.friendRequestsReceived)) userSettings.friendRequestsReceived = [];
 
                 const remoteConvs = (data.conversations || []).filter(c => {
                     if (!c) return false;
@@ -1579,12 +1408,8 @@
                 applyUserSettings();
                 syncProfileSettingsUI();
                 syncConversationSubscriptions();
-                /* FIX: discover on every sync too */
-                discoverSharedConversations();
                 renderConversationList();
-                renderCreatedServersInCommunities();
                 if (activeConversationId) renderMessages();
-                if (activeServerKey) renderMessages();
                 showToast('Synced from another device');
             }, (err) => console.warn('Realtime sync error:', err));
         }
@@ -1631,8 +1456,8 @@
                     if (first) {
                         msgs.forEach(m => seenMsgIds.add(m.id));
                         first = false;
-                        const last = msgs[msgs.length - 1];
-                        if (last && (last.senderLower || '') !== (currentUser ? currentUser.username.toLowerCase() : '') && activeConversationId !== convId) {
+                        const lastM = msgs[msgs.length - 1];
+                        if (lastM && (lastM.senderLower || '') !== (currentUser ? currentUser.username.toLowerCase() : '') && activeConversationId !== convId) {
                             conv.unreadCount = Math.max(conv.unreadCount || 0, 1);
                         }
                     } else {
@@ -1661,7 +1486,6 @@
             sharedConvUnsubs.set(convId, unsub);
         }
 
-        /* FIX: always include participants */
         async function ensureSharedConversation(convId, participants) {
             if (!firebaseReady) return;
             try {
@@ -1690,10 +1514,13 @@
         async function writeSharedMessages(conv, msgs) {
             if (!firebaseReady || !conv) return;
             try {
-                const participants = conv.participants || [
-                    currentUser ? currentUser.username.toLowerCase() : '',
-                    (conv.peerUsername || '').toLowerCase()
-                ].filter(Boolean);
+                const participants = (conv.participants && conv.participants.length === 2)
+                    ? conv.participants.map(p => String(p).toLowerCase())
+                    : [
+                        currentUser ? currentUser.username.toLowerCase() : '',
+                        (conv.peerUsername || '').toLowerCase()
+                    ].filter(Boolean);
+
                 await setDoc(doc(db, 'conversations', conv.id), {
                     id: conv.id,
                     participants,
@@ -1707,7 +1534,6 @@
             }
         }
 
-        /* FIX: preserve participants in peer entry */
         async function addConversationEntryForPeer(peerUsername, entry) {
             if (!peerUsername) return;
             try {
@@ -1739,6 +1565,8 @@
 
         function signOut() {
             if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
+            if (_accountsUnsub) { try { _accountsUnsub(); } catch (e) {} _accountsUnsub = null; }
+            if (_sharedConvUnsub) { try { _sharedConvUnsub(); } catch (e) {} _sharedConvUnsub = null; }
             unsubscribeAllConversations();
             localStorage.removeItem(SESSION_KEY);
             currentUser = null;
@@ -1762,7 +1590,7 @@
         }
 
         /* =========================================================
-           Profile / Settings Sync
+           Profile / Settings sync
         ========================================================= */
         function syncProfileSettingsUI() {
             const name = userSettings.displayName || (currentUser ? currentUser.username : '');
@@ -1829,14 +1657,6 @@
             renderAppearanceSwatches();
             syncChatFontButtons();
             if (messagesList) messagesList.style.fontFamily = userSettings.chatFont || 'Inter, sans-serif';
-
-            /* FIX: refresh Requests badge */
-            const badge = $('requestsBadge');
-            if (badge) {
-                const pending = (userSettings.friendRequestsReceived || []).length;
-                if (pending > 0) { badge.classList.remove('hidden'); badge.textContent = String(pending); }
-                else badge.classList.add('hidden');
-            }
         }
 
         function syncSchemeCards() {
@@ -1886,13 +1706,13 @@
             renderProfileModal(username);
             profileModal.classList.remove('hidden');
         }
+        window.openProfile = openProfile;
 
         $('closeProfileModalBtn').addEventListener('click', () => {
             profileModal.classList.add('hidden');
             viewingProfileUsername = null;
         });
 
-        /* FIX: friend button now reflects request states */
         function renderProfileModal(username) {
             const acc = findAccount(username);
             if (!acc) return;
@@ -1921,6 +1741,7 @@
                 pInit.textContent = getInitials(acc.displayName || acc.username);
             }
 
+            /* Simple instant friend button */
             const friendBtn = $('profileFriendBtn');
             if (friendBtn) {
                 if (!currentUser || isSelf) {
@@ -1928,47 +1749,21 @@
                     friendBtn.onclick = null;
                 } else {
                     friendBtn.classList.remove('hidden');
-                    const tLow = username.toLowerCase();
-                    const isFriend = (userSettings.friends || []).map(u => u.toLowerCase()).includes(tLow);
-                    const sentReq = (userSettings.friendRequestsSent || []).map(u => u.toLowerCase()).includes(tLow);
-                    const recvReq = (userSettings.friendRequestsReceived || []).map(u => u.toLowerCase()).includes(tLow);
-
-                    let icon = '';
-                    let cls = 'btn-press w-8 h-8 rounded-full flex items-center justify-center';
-                    let title = '';
-                    let handler = () => {};
-
-                    if (isFriend) {
-                        icon = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 10.5l2 2 4-4"/></svg>';
-                        cls += ' bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
-                        title = 'Unfriend';
-                        handler = () => toggleFriend(username);
-                    } else if (recvReq) {
-                        icon = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
-                        cls += ' bg-emerald-500 text-white';
-                        title = 'Accept friend request';
-                        handler = () => acceptFriendRequest(username);
-                    } else if (sentReq) {
-                        icon = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
-                        cls += ' bg-amber-500/20 text-amber-600 dark:text-amber-400';
-                        title = 'Cancel friend request';
-                        handler = () => cancelFriendRequest(username);
-                    } else {
-                        icon = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M20 8v6M23 11h-6"/></svg>';
-                        cls += ' bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-200';
-                        title = 'Add friend';
-                        handler = () => sendFriendRequest(username);
-                    }
-
-                    friendBtn.innerHTML = icon;
-                    friendBtn.title = title;
-                    friendBtn.className = cls;
-                    friendBtn.onclick = handler;
+                    const myFriends = (userSettings.friends || []).map(u => u.toLowerCase());
+                    const isFriend = myFriends.includes(username.toLowerCase());
+                    friendBtn.innerHTML = isFriend
+                        ? '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 10.5l2 2 4-4"/></svg>'
+                        : '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" stroke-linejoin="round" d="M20 8v6M23 11h-6"/></svg>';
+                    friendBtn.title = isFriend ? 'Unfriend' : 'Add friend';
+                    friendBtn.className = isFriend
+                        ? 'btn-press w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 flex items-center justify-center'
+                        : 'btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center text-zinc-700 dark:text-zinc-200';
+                    friendBtn.onclick = () => toggleFriend(username);
                 }
             }
 
             let canView = true;
-            const vis = targetBlob.settings.visibility;
+            const vis = targetBlob.settings.visibility || { friends: true, followers: true, following: true };
             const isFriendRel = rel.friends.map(u => u.toLowerCase()).includes(myUsername.toLowerCase());
             const isFollowerRel = rel.followers.map(u => u.toLowerCase()).includes(myUsername.toLowerCase());
             const iFollowRel = rel.following.map(u => u.toLowerCase()).includes(myUsername.toLowerCase());
@@ -2008,181 +1803,84 @@
         $('profileModalShareBtn').addEventListener('click', () => showToast('Profile link copied!'));
 
         /* =========================================================
-           Following / Explore
+           Following / Explore (reverted to simple friend toggle)
         ========================================================= */
         function setSocialTab(tab) {
             activeSocialTab = tab;
-            const tabs = { friends: tabFriends, following: tabFollowing, followers: tabFollowers, requests: $('tabRequests') };
-            Object.keys(tabs).forEach(key => {
-                const t = tabs[key];
-                if (!t) return;
-                const isActive = key === tab;
-                const base = 'pb-2 text-[13px] border-b-2 ' + (key === 'requests' ? 'relative ' : '');
-                if (isActive) {
-                    t.className = base + 'font-bold border-zinc-900 dark:border-white text-zinc-900 dark:text-white';
-                } else {
-                    t.className = base + 'font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 border-transparent';
-                }
+            [tabFriends, tabFollowing, tabFollowers].forEach(t => {
+                const isActive = t.id === 'tab' + tab.charAt(0).toUpperCase() + tab.slice(1);
+                t.className = isActive
+                    ? 'pb-2 text-[13px] font-bold border-b-2 border-zinc-900 dark:border-white text-zinc-900 dark:text-white'
+                    : 'pb-2 text-[13px] font-semibold text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 border-b-2 border-transparent';
             });
             renderExploreList();
         }
         tabFriends.addEventListener('click', () => setSocialTab('friends'));
         tabFollowing.addEventListener('click', () => setSocialTab('following'));
         tabFollowers.addEventListener('click', () => setSocialTab('followers'));
-        $('tabRequests').addEventListener('click', () => setSocialTab('requests'));
         exploreSearchInput.addEventListener('input', renderExploreList);
 
-        /* FIX: Requests tab + Add / Accept / Pending buttons */
         function renderExploreList() {
             if (!currentUser) return;
             const search = exploreSearchInput.value.trim().toLowerCase();
             const rel = getUserRelationships(currentUser.username);
-
-            const badge = $('requestsBadge');
-            const pendingCount = (userSettings.friendRequestsReceived || []).length;
-            if (badge) {
-                if (pendingCount > 0) { badge.classList.remove('hidden'); badge.textContent = String(pendingCount); }
-                else badge.classList.add('hidden');
-            }
+            let targetUsernames = [];
+            if (activeSocialTab === 'friends') targetUsernames = rel.friends;
+            if (activeSocialTab === 'following') targetUsernames = rel.following;
+            if (activeSocialTab === 'followers') targetUsernames = rel.followers;
 
             let listHtml = '';
-
-            if (activeSocialTab === 'requests') {
-                const incoming = userSettings.friendRequestsReceived || [];
-                const outgoing = userSettings.friendRequestsSent || [];
-
-                if (incoming.length === 0 && outgoing.length === 0) {
-                    listHtml = `<div class="text-center text-xs text-zinc-500 py-10">No pending friend requests.</div>`;
-                } else {
-                    if (incoming.length > 0) {
-                        listHtml += `<div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 px-1 pt-2 pb-1">Incoming</div>`;
-                        incoming.forEach(uname => {
-                            const acc = findAccount(uname);
-                            if (!acc) return;
-                            const blob = readUserBlob(uname);
-                            const displayName = blob.settings.displayName || acc.username;
-                            if (search && !displayName.toLowerCase().includes(search) && !uname.toLowerCase().includes(search)) return;
-                            const avatarHtml = blob.settings.avatarDataUrl
-                                ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-                                : `<span class="text-[12px] font-bold text-zinc-800 dark:text-zinc-200">${getInitials(displayName)}</span>`;
-                            listHtml += `
-                            <div class="flex items-center justify-between py-3 border-b border-black/5 dark:border-white/5 last:border-0">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center overflow-hidden shrink-0">${avatarHtml}</div>
-                                    <div class="min-w-0">
-                                        <div class="text-[13px] font-semibold text-zinc-950 dark:text-white truncate">${escapeHtml(displayName)}</div>
-                                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">@${escapeHtml(acc.username)}</div>
-                                    </div>
-                                </div>
-                                <div class="flex items-center gap-1.5 shrink-0">
-                                    <button type="button" data-accept-friend="${escapeHtml(acc.username)}" class="btn-press px-3 py-1.5 rounded-full bg-emerald-500 text-white text-[11px] font-semibold">Accept</button>
-                                    <button type="button" data-decline-friend="${escapeHtml(acc.username)}" class="btn-press px-3 py-1.5 rounded-full bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300 text-[11px] font-semibold">Decline</button>
-                                </div>
-                            </div>`;
-                        });
-                    }
-                    if (outgoing.length > 0) {
-                        listHtml += `<div class="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 px-1 pt-3 pb-1">Sent</div>`;
-                        outgoing.forEach(uname => {
-                            const acc = findAccount(uname);
-                            if (!acc) return;
-                            const blob = readUserBlob(uname);
-                            const displayName = blob.settings.displayName || acc.username;
-                            if (search && !displayName.toLowerCase().includes(search) && !uname.toLowerCase().includes(search)) return;
-                            const avatarHtml = blob.settings.avatarDataUrl
-                                ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-                                : `<span class="text-[12px] font-bold text-zinc-800 dark:text-zinc-200">${getInitials(displayName)}</span>`;
-                            listHtml += `
-                            <div class="flex items-center justify-between py-3 border-b border-black/5 dark:border-white/5 last:border-0">
-                                <div class="flex items-center gap-3 min-w-0">
-                                    <div class="w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center overflow-hidden shrink-0">${avatarHtml}</div>
-                                    <div class="min-w-0">
-                                        <div class="text-[13px] font-semibold text-zinc-950 dark:text-white truncate">${escapeHtml(displayName)}</div>
-                                        <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">@${escapeHtml(acc.username)}</div>
-                                    </div>
-                                </div>
-                                <button type="button" data-cancel-friend="${escapeHtml(acc.username)}" class="btn-press px-3 py-1.5 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[11px] font-semibold">Cancel</button>
-                            </div>`;
-                        });
-                    }
-                }
+            if (targetUsernames.length === 0) {
+                listHtml = `<div class="text-center text-xs text-zinc-500 py-10">No ${activeSocialTab} yet.</div>`;
             } else {
-                let targetUsernames = [];
-                if (activeSocialTab === 'friends') targetUsernames = rel.friends;
-                if (activeSocialTab === 'following') targetUsernames = rel.following;
-                if (activeSocialTab === 'followers') targetUsernames = rel.followers;
+                targetUsernames.forEach(uname => {
+                    const acc = findAccount(uname);
+                    if (!acc) return;
+                    const blob = readUserBlob(uname);
+                    const displayName = blob.settings.displayName || acc.username;
+                    if (search && !displayName.toLowerCase().includes(search) && !uname.toLowerCase().includes(search)) return;
+                    const isFollowing = (userSettings.following || []).map(u => u.toLowerCase()).includes(uname.toLowerCase());
+                    const isFriend = (userSettings.friends || []).map(u => u.toLowerCase()).includes(uname.toLowerCase());
 
-                if (targetUsernames.length === 0) {
-                    listHtml = `<div class="text-center text-xs text-zinc-500 py-10">No ${activeSocialTab} yet.</div>`;
-                } else {
-                    targetUsernames.forEach(uname => {
-                        const acc = findAccount(uname);
-                        if (!acc) return;
-                        const blob = readUserBlob(uname);
-                        const displayName = blob.settings.displayName || acc.username;
-                        if (search && !displayName.toLowerCase().includes(search) && !uname.toLowerCase().includes(search)) return;
-                        const isFollowing = (userSettings.following || []).map(u => u.toLowerCase()).includes(uname.toLowerCase());
+                    const followerCount = getUserRelationships(uname).followers.length;
+                    const isVerified = followerCount >= VERIFIED_MIN_FOLLOWERS;
+                    const verifiedBadge = isVerified
+                        ? `<svg class="w-3.5 h-3.5 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>`
+                        : '';
 
-                        const followerCount = getUserRelationships(uname).followers.length;
-                        const isVerified = followerCount >= VERIFIED_MIN_FOLLOWERS;
-                        const verifiedBadge = isVerified
-                            ? `<svg class="w-3.5 h-3.5 text-blue-500 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 15l-5-5 1.41-1.41L10 14.17l7.59-7.59L19 8l-9 9z"/></svg>`
-                            : '';
+                    const avatarHtml = blob.settings.avatarDataUrl
+                        ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
+                        : `<span class="text-[12px] font-bold text-zinc-800 dark:text-zinc-200">${getInitials(displayName)}</span>`;
 
-                        const avatarHtml = blob.settings.avatarDataUrl
-                            ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-                            : `<span class="text-[12px] font-bold text-zinc-800 dark:text-zinc-200">${getInitials(displayName)}</span>`;
+                    const friendBtn = isFriend
+                        ? `<button type="button" data-unfriend="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Friends</button>`
+                        : `<button type="button" data-add-friend="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-200 text-[11px] font-semibold">Add</button>`;
 
-                        const tLow = uname.toLowerCase();
-                        const isFriend = (userSettings.friends || []).map(u => u.toLowerCase()).includes(tLow);
-                        const sentReq = (userSettings.friendRequestsSent || []).map(u => u.toLowerCase()).includes(tLow);
-                        const recvReq = (userSettings.friendRequestsReceived || []).map(u => u.toLowerCase()).includes(tLow);
-
-                        let friendBtnHtml = '';
-                        if (isFriend) {
-                            friendBtnHtml = `<button type="button" data-unfriend="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">Friends</button>`;
-                        } else if (recvReq) {
-                            friendBtnHtml = `<button type="button" data-accept-friend="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-emerald-500 text-white text-[11px] font-semibold">Accept</button>`;
-                        } else if (sentReq) {
-                            friendBtnHtml = `<button type="button" data-cancel-friend="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-amber-500/20 text-amber-600 dark:text-amber-400 text-[11px] font-semibold">Pending</button>`;
-                        } else {
-                            friendBtnHtml = `<button type="button" data-add-friend="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-200 text-[11px] font-semibold">Add</button>`;
-                        }
-
-                        listHtml += `
-                        <div class="flex items-center justify-between py-3 border-b border-black/5 dark:border-white/5 last:border-0">
-                            <div class="flex items-center gap-3 min-w-0 flex-1">
-                                <button type="button" data-open-profile="${escapeHtml(uname)}" class="w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center overflow-hidden shrink-0">${avatarHtml}</button>
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex items-center gap-1">
-                                        <span class="text-[13px] font-semibold text-zinc-950 dark:text-white truncate">${escapeHtml(displayName)}</span>
-                                        ${verifiedBadge}
-                                    </div>
-                                    <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">@${escapeHtml(acc.username)}</div>
+                    listHtml += `
+                    <div class="flex items-center justify-between py-3 border-b border-black/5 dark:border-white/5 last:border-0">
+                        <div class="flex items-center gap-3 min-w-0 flex-1">
+                            <button type="button" data-open-profile="${escapeHtml(uname)}" class="w-10 h-10 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center overflow-hidden shrink-0">${avatarHtml}</button>
+                            <div class="min-w-0 flex-1">
+                                <div class="flex items-center gap-1">
+                                    <span class="text-[13px] font-semibold text-zinc-950 dark:text-white truncate">${escapeHtml(displayName)}</span>
+                                    ${verifiedBadge}
                                 </div>
+                                <div class="text-[11px] text-zinc-500 dark:text-zinc-400 truncate">@${escapeHtml(acc.username)}</div>
                             </div>
-                            <div class="flex items-center gap-1.5 shrink-0">
-                                ${friendBtnHtml}
-                                ${activeSocialTab !== 'friends' && !isFollowing ? `<button type="button" data-follow="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-indigo-500 text-white text-[11px] font-semibold">Follow</button>` : ''}
-                            </div>
-                        </div>`;
-                    });
-                }
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            ${friendBtn}
+                            ${activeSocialTab !== 'friends' && !isFollowing ? `<button type="button" data-follow="${escapeHtml(uname)}" class="btn-press px-3 py-1 rounded-full bg-indigo-500 text-white text-[11px] font-semibold">Follow</button>` : ''}
+                        </div>
+                    </div>`;
+                });
             }
-
             exploreListContainer.innerHTML = listHtml;
         }
 
-        /* FIX: delegated handlers for explore list buttons */
         exploreListContainer.addEventListener('click', (e) => {
-            const acceptBtn = e.target.closest('[data-accept-friend]');
-            if (acceptBtn) { acceptFriendRequest(acceptBtn.getAttribute('data-accept-friend')); return; }
-            const declineBtn = e.target.closest('[data-decline-friend]');
-            if (declineBtn) { declineFriendRequest(declineBtn.getAttribute('data-decline-friend')); return; }
-            const cancelBtn = e.target.closest('[data-cancel-friend]');
-            if (cancelBtn) { cancelFriendRequest(cancelBtn.getAttribute('data-cancel-friend')); return; }
             const addBtn = e.target.closest('[data-add-friend]');
-            if (addBtn) { sendFriendRequest(addBtn.getAttribute('data-add-friend')); return; }
+            if (addBtn) { toggleFriend(addBtn.getAttribute('data-add-friend')); return; }
             const unfriendBtn = e.target.closest('[data-unfriend]');
             if (unfriendBtn) { toggleFriend(unfriendBtn.getAttribute('data-unfriend')); return; }
             const followBtn = e.target.closest('[data-follow]');
@@ -2191,20 +1889,739 @@
             if (profileBtn) { openProfile(profileBtn.getAttribute('data-open-profile')); return; }
         });
 
-        /* ---------------------------------------------------------
-           The rest of the original JS (File 3 + File 4) continues
-           below. Paste your existing File 3 and File 4 content here
-           as-is — it references the helpers/state/screen refs above.
-        --------------------------------------------------------- */
+        /* =========================================================
+           Tabs (with + icon visibility fix)
+        ========================================================= */
+        function switchTab(tab) {
+            activeTab = tab;
+            document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-tab') === tab;
+                const pill = btn.querySelector('.tab-pill');
+                const label = btn.querySelector('.tab-label');
+                if (pill) {
+                    pill.className = isActive
+                        ? 'tab-pill w-14 h-8 rounded-full bg-zinc-200/90 dark:bg-white/15 text-zinc-950 dark:text-white flex items-center justify-center transition-colors duration-200'
+                        : 'tab-pill w-14 h-8 rounded-full bg-transparent text-zinc-600 dark:text-zinc-400 group-hover:bg-zinc-100 dark:group-hover:bg-white/10 flex items-center justify-center transition-colors duration-200';
+                }
+                if (label) {
+                    label.className = isActive
+                        ? 'tab-label mt-1 text-[11px] font-semibold text-zinc-950 dark:text-white transition-colors'
+                        : 'tab-label mt-1 text-[11px] font-medium text-zinc-600 dark:text-zinc-400 transition-colors';
+                }
+            });
 
-        // ===== PASTE FILE 3 CONTENT HERE =====
-        // (starts with: const signinForm = $('signinForm'); ... but
-        //  those refs are already declared above — remove the
-        //  duplicate declarations from File 3 and start from the
-        //  first function that uses them, e.g. setAuthMode.)
-        //
-        // ===== PASTE FILE 4 CONTENT HERE =====
+            chatsListContainer.classList.toggle('hidden', tab !== 'chats');
+            followersTabContainer.classList.toggle('hidden', tab !== 'followers');
+            otherTabEmptyState.classList.toggle('hidden', !(tab === 'communities' || tab === 'calls'));
+            if (chatsTopExtras) chatsTopExtras.classList.toggle('hidden', tab !== 'chats');
 
+            if (headerTitle) {
+                if (tab === 'chats') headerTitle.textContent = 'Chat';
+                if (tab === 'communities') headerTitle.textContent = 'Communities';
+                if (tab === 'followers') headerTitle.textContent = 'Following';
+                if (tab === 'calls') headerTitle.textContent = 'Calls';
+            }
+
+            if (centerText) {
+                if (tab === 'communities') centerText.textContent = 'Find friends and Chat on this page';
+                if (tab === 'calls') centerText.textContent = 'No calls yet';
+            }
+
+            /* FIX: + icon only in Communities tab */
+            if (createServerBtnWrap) createServerBtnWrap.classList.toggle('hidden', tab !== 'communities');
+            /* FAB only in Chats tab */
+            if (newChatFab) newChatFab.classList.toggle('hidden', tab !== 'chats');
+
+            if (tab === 'chats') renderConversationList();
+            if (tab === 'followers') renderExploreList();
+            if (tab === 'communities') renderCreatedServersInCommunities();
+        }
+        window.switchTab = switchTab;
+
+        document.querySelectorAll('.nav-tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        /* Filter pills */
+        document.querySelectorAll('.filter-pill-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                currentFilter = btn.getAttribute('data-filter');
+                document.querySelectorAll('.filter-pill-btn').forEach(b => {
+                    const isActive = b.getAttribute('data-filter') === currentFilter;
+                    b.className = isActive
+                        ? 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-semibold bg-zinc-900 text-white dark:bg-white/20 dark:text-white transition-colors'
+                        : 'filter-pill-btn btn-press px-4 py-1.5 rounded-full text-xs font-medium bg-black/5 dark:bg-white/10 text-zinc-700 dark:text-zinc-300 hover:bg-black/10 dark:hover:bg-white/15 transition-colors';
+                });
+                renderConversationList();
+            });
+        });
+
+        /* =========================================================
+           Conversation list rendering
+        ========================================================= */
+        function renderConversationList() {
+            if (!dmConversationsList) return;
+
+            let list = conversations.filter(c => {
+                if (c.archived) return false;
+                if (currentFilter === 'unread') return (c.unreadCount || 0) > 0;
+                if (currentFilter === 'favorites') return c.pinned;
+                return true;
+            });
+
+            list.sort((a, b) => {
+                if (!!a.pinned !== !!b.pinned) return a.pinned ? -1 : 1;
+                return (b.lastActivity || 0) - (a.lastActivity || 0);
+            });
+
+            if (list.length === 0) {
+                dmConversationsList.innerHTML = '';
+                dmEmptyFilterState.classList.remove('hidden');
+                if (currentFilter === 'all') dmEmptyLabel.textContent = 'No chats yet — tap the new chat button to start one';
+                if (currentFilter === 'unread') dmEmptyLabel.textContent = 'No unread conversations';
+                if (currentFilter === 'favorites') dmEmptyLabel.textContent = 'No pinned conversations';
+                return;
+            }
+
+            dmEmptyFilterState.classList.add('hidden');
+
+            const myKey = currentUser ? currentUser.username.toLowerCase() : '';
+
+            dmConversationsList.innerHTML = list.map(conv => {
+                const peerBlob = conv.peerUsername ? readUserBlob(conv.peerUsername) : null;
+                const displayName = conv.peerDisplayName || (peerBlob && peerBlob.settings.displayName) || conv.peerUsername || 'Unknown';
+                const avatarUrl = peerBlob && peerBlob.settings.avatarDataUrl;
+                const avatarHtml = avatarUrl
+                    ? `<img src="${avatarUrl}" class="w-full h-full object-cover">`
+                    : `<span class="text-[12px] font-bold text-white">${getInitials(displayName)}</span>`;
+
+                const msgs = convMessages[conv.id] || [];
+                const lastMsg = msgs[msgs.length - 1];
+                let preview = 'No messages yet';
+                if (lastMsg) {
+                    const isMe = (lastMsg.senderLower || '') === myKey;
+                    preview = (isMe ? 'You: ' : '') + (lastMsg.text || '');
+                }
+                const timeLabel = conv.timeLabel || formatTime(conv.lastActivity);
+                const unread = conv.unreadCount || 0;
+                const isSelected = activeConversationId === conv.id;
+                const pinIcon = conv.pinned ? '📌 ' : '';
+                const muteIcon = conv.muted ? '🔇 ' : '';
+
+                return `
+                <div class="chat-row-item ${isSelected ? 'chat-row-selected' : ''}" data-conv-id="${conv.id}">
+                    <div class="w-12 h-12 rounded-full bg-zinc-700 flex items-center justify-center overflow-hidden shrink-0 relative">
+                        ${avatarHtml}
+                        ${unread > 0 ? `<span class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-orange-500 text-white text-[10px] font-bold flex items-center justify-center">${unread > 99 ? '99+' : unread}</span>` : ''}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-[13.5px] font-semibold text-zinc-950 dark:text-white truncate">${pinIcon}${muteIcon}${escapeHtml(displayName)}</span>
+                            <span class="text-[10.5px] text-zinc-500 dark:text-zinc-400 shrink-0">${timeLabel}</span>
+                        </div>
+                        <div class="text-[12px] text-zinc-500 dark:text-zinc-400 truncate mt-0.5">${escapeHtml(preview)}</div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            dmConversationsList.querySelectorAll('[data-conv-id]').forEach(row => {
+                row.addEventListener('click', () => openConversation(row.getAttribute('data-conv-id')));
+                row.addEventListener('contextmenu', (e) => {
+                    e.preventDefault();
+                    showDmContextMenu(e.clientX, e.clientY, row.getAttribute('data-conv-id'));
+                });
+            });
+        }
+
+        /* =========================================================
+           Chat room + messages
+        ========================================================= */
+        async function openConversation(convId) {
+            const conv = conversations.find(c => c.id === convId);
+            if (!conv) return;
+
+            activeConversationId = convId;
+            activeServerKey = null;
+            conv.unreadCount = 0;
+            persistUserData();
+
+            mainScreen.classList.add('hidden');
+            chatRoomScreen.classList.remove('hidden');
+
+            if (!sharedConvUnsubs.has(convId)) {
+                subscribeConversation(convId);
+            }
+
+            renderMessages();
+            renderConversationList();
+        }
+        window.openConversation = openConversation;
+
+        function closeChatRoom() {
+            chatRoomScreen.classList.add('hidden');
+            mainScreen.classList.remove('hidden');
+            activeConversationId = null;
+            renderConversationList();
+        }
+        $('backFromChatBtn').addEventListener('click', closeChatRoom);
+
+        function renderMessages() {
+            if (!messagesList) return;
+            if (!activeConversationId) {
+                messagesList.innerHTML = '';
+                return;
+            }
+
+            const msgs = convMessages[activeConversationId] || [];
+            const conv = conversations.find(c => c.id === activeConversationId);
+            const myKey = currentUser ? currentUser.username.toLowerCase() : '';
+
+            if (conv && chatRoomTitle) {
+                const displayName = conv.peerDisplayName || conv.peerUsername || 'Chat';
+                chatRoomTitle.textContent = displayName;
+                chatRoomSubtitle.textContent = '@' + (conv.peerUsername || '');
+            }
+
+            if (msgs.length === 0) {
+                messagesList.innerHTML = '<div class="text-center text-xs text-zinc-500 py-10">No messages yet. Say hi!</div>';
+                return;
+            }
+
+            messagesList.innerHTML = msgs.map(m => {
+                const isMe = (m.senderLower || '') === myKey;
+                const time = formatTime(m.timestamp);
+                const replyHtml = m.replyTo ? `<div class="text-[10px] opacity-70 mb-1 pl-2 border-l-2 border-current">↩ ${escapeHtml(m.replyTo.text || '').slice(0, 80)}</div>` : '';
+                const editedTag = m.edited ? '<span class="text-[9px] opacity-60 ml-1">(edited)</span>' : '';
+
+                if (isMe) {
+                    return `
+                    <div class="flex justify-end group" data-msg-id="${m.id}">
+                        <div class="max-w-[78%]">
+                            <div class="rounded-2xl rounded-br-sm px-3.5 py-2 text-[13px] leading-snug text-white" style="background: var(--accent);">
+                                ${replyHtml}
+                                <div>${escapeHtml(m.text || '')}${editedTag}</div>
+                            </div>
+                            <div class="text-[10px] text-zinc-400 mt-0.5 text-right">${time}</div>
+                        </div>
+                    </div>`;
+                } else {
+                    return `
+                    <div class="flex justify-start group" data-msg-id="${m.id}">
+                        <div class="max-w-[78%]">
+                            <div class="rounded-2xl rounded-bl-sm px-3.5 py-2 text-[13px] leading-snug bg-black/[0.06] dark:bg-white/[0.08] text-zinc-900 dark:text-zinc-100">
+                                ${replyHtml}
+                                <div>${escapeHtml(m.text || '')}${editedTag}</div>
+                            </div>
+                            <div class="text-[10px] text-zinc-400 mt-0.5">${time}</div>
+                        </div>
+                    </div>`;
+                }
+            }).join('');
+
+            messagesList.scrollTop = messagesList.scrollHeight;
+        }
+
+        function updateComposerContext() {
+            if (!composerContextBar) return;
+            if (activeReplyTo) {
+                composerContextBar.classList.remove('hidden');
+                composerContextLabel.textContent = `Replying to ${activeReplyTo.sender}`;
+                composerContextPreview.textContent = activeReplyTo.text || '';
+            } else if (activeEditId) {
+                const msg = (convMessages[activeConversationId] || []).find(m => m.id === activeEditId);
+                if (msg) {
+                    composerContextBar.classList.remove('hidden');
+                    composerContextLabel.textContent = 'Editing message';
+                    composerContextPreview.textContent = msg.text || '';
+                }
+            } else {
+                composerContextBar.classList.add('hidden');
+            }
+        }
+
+        $('cancelContextBtn').addEventListener('click', () => {
+            activeReplyTo = null;
+            activeEditId = null;
+            updateComposerContext();
+            chatMessageInput.value = '';
+        });
+
+        async function sendMessage(text) {
+            if (!activeConversationId || !text.trim()) return;
+            const conv = conversations.find(c => c.id === activeConversationId);
+            if (!conv) return;
+
+            if (!conv.participants || conv.participants.length !== 2) {
+                conv.participants = [currentUser.username.toLowerCase(), (conv.peerUsername || '').toLowerCase()].filter(Boolean);
+            }
+
+            const msg = {
+                id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
+                text: text.trim(),
+                sender: currentUser.username,
+                senderLower: currentUser.username.toLowerCase(),
+                timestamp: Date.now(),
+                replyTo: activeReplyTo ? { id: activeReplyTo.id, text: activeReplyTo.text, sender: activeReplyTo.sender } : null,
+                edited: false
+            };
+
+            convMessages[activeConversationId] = [...(convMessages[activeConversationId] || []), msg];
+            conv.lastActivity = msg.timestamp;
+            conv.timeLabel = formatTime(msg.timestamp);
+
+            activeReplyTo = null;
+            updateComposerContext();
+
+            renderMessages();
+            renderConversationList();
+            persistUserData();
+
+            await writeSharedMessages(conv, convMessages[activeConversationId]);
+        }
+
+        chatSendForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const text = chatMessageInput.value.trim();
+            if (!text) return;
+
+            if (activeEditId) {
+                const msgs = convMessages[activeConversationId] || [];
+                const msg = msgs.find(m => m.id === activeEditId);
+                if (msg) {
+                    msg.text = text;
+                    msg.edited = true;
+                    activeEditId = null;
+                    updateComposerContext();
+                    renderMessages();
+                    persistUserData();
+                    const conv = conversations.find(c => c.id === activeConversationId);
+                    if (conv) await writeSharedMessages(conv, msgs);
+                }
+            } else {
+                await sendMessage(text);
+            }
+
+            chatMessageInput.value = '';
+        });
+
+        /* =========================================================
+           New chat modal
+        ========================================================= */
+        $('newChatFab').addEventListener('click', () => {
+            $('newChatModal').classList.remove('hidden');
+            $('newChatUsernameInput').value = '';
+            $('newChatError').classList.add('hidden');
+            $('newChatSuggestions').innerHTML = '';
+            $('newChatUsernameInput').focus();
+        });
+
+        $('newChatCancelBtn').addEventListener('click', () => {
+            $('newChatModal').classList.add('hidden');
+        });
+
+        $('newChatUsernameInput').addEventListener('input', () => {
+            const q = $('newChatUsernameInput').value.trim().toLowerCase();
+            const suggestions = $('newChatSuggestions');
+            if (!q || !currentUser) { suggestions.innerHTML = ''; return; }
+            const myKey = currentUser.username.toLowerCase();
+            const matches = _accountsCache.filter(a => {
+                if (a.username.toLowerCase() === myKey) return false;
+                return a.username.toLowerCase().includes(q) || (a.displayName || '').toLowerCase().includes(q);
+            }).slice(0, 5);
+
+            suggestions.innerHTML = matches.map(a => `
+                <button type="button" data-suggestion="${escapeHtml(a.username)}" class="btn-press text-left px-3 py-2 rounded-xl hover:bg-black/5 dark:hover:bg-white/10 text-[12.5px] text-zinc-900 dark:text-white">
+                    <span class="font-semibold">${escapeHtml(a.displayName || a.username)}</span>
+                    <span class="text-zinc-500 dark:text-zinc-400"> @${escapeHtml(a.username)}</span>
+                </button>`).join('');
+
+            suggestions.querySelectorAll('[data-suggestion]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    $('newChatUsernameInput').value = btn.getAttribute('data-suggestion');
+                    suggestions.innerHTML = '';
+                });
+            });
+        });
+
+        $('newChatStartBtn').addEventListener('click', async () => {
+            const target = $('newChatUsernameInput').value.trim();
+            const errEl = $('newChatError');
+            errEl.classList.add('hidden');
+
+            if (!target) { errEl.textContent = 'Enter a username'; errEl.classList.remove('hidden'); return; }
+            if (target.toLowerCase() === currentUser.username.toLowerCase()) { errEl.textContent = "Can't chat with yourself"; errEl.classList.remove('hidden'); return; }
+
+            try {
+                await fetchUserDataFromFirestore(target);
+                const acc = findAccount(target);
+                if (!acc) { errEl.textContent = 'No account found'; errEl.classList.remove('hidden'); return; }
+
+                const convId = dmId(currentUser.username, acc.username);
+                let existing = conversations.find(c => c.id === convId);
+
+                if (!existing) {
+                    const peerBlob = readUserBlob(acc.username);
+                    existing = {
+                        id: convId,
+                        peerUsername: acc.username,
+                        peerDisplayName: peerBlob.settings.displayName || acc.displayName || acc.username,
+                        messages: [],
+                        unreadCount: 0,
+                        lastActivity: Date.now(),
+                        timeLabel: '',
+                        pinned: false,
+                        muted: false,
+                        archived: false,
+                        participants: [currentUser.username.toLowerCase(), acc.username.toLowerCase()]
+                    };
+                    conversations.push(existing);
+                    convMessages[convId] = [];
+
+                    await ensureSharedConversation(convId, existing.participants);
+                    await addConversationEntryForPeer(acc.username, existing);
+
+                    syncConversationSubscriptions();
+                    persistUserData();
+                }
+
+                $('newChatModal').classList.add('hidden');
+                openConversation(convId);
+            } catch (e) {
+                errEl.textContent = 'Failed: ' + (e.message || 'error');
+                errEl.classList.remove('hidden');
+            }
+        });
+
+        /* =========================================================
+           DM context menu
+        ========================================================= */
+        function showDmContextMenu(x, y, convId) {
+            contextTargetId = convId;
+            const conv = conversations.find(c => c.id === convId);
+            if (!conv) return;
+
+            dmContextMenu.style.left = x + 'px';
+            dmContextMenu.style.top = y + 'px';
+            dmContextMenu.classList.remove('hidden');
+
+            $('ctxUnreadText').textContent = (conv.unreadCount || 0) > 0 ? 'Mark as Read' : 'Mark as Unread';
+            $('ctxMuteText').textContent = conv.muted ? 'Unmute Conversation' : 'Mute Conversation';
+            $('ctxPinText').textContent = conv.pinned ? 'Unpin Conversation' : 'Pin Conversation';
+            $('ctxArchiveText').textContent = conv.archived ? 'Unarchive Conversation' : 'Archive Conversation';
+        }
+
+        document.addEventListener('click', (e) => {
+            if (!dmContextMenu.classList.contains('hidden') && !e.target.closest('#dmContextMenu')) {
+                dmContextMenu.classList.add('hidden');
+            }
+        });
+
+        dmContextMenu.addEventListener('click', (e) => {
+            const item = e.target.closest('[data-dm-action]');
+            if (!item) return;
+            const action = item.getAttribute('data-dm-action');
+            const conv = conversations.find(c => c.id === contextTargetId);
+            if (!conv) { dmContextMenu.classList.add('hidden'); return; }
+
+            if (action === 'open') {
+                dmContextMenu.classList.add('hidden');
+                openConversation(conv.id);
+            } else if (action === 'toggle-unread') {
+                conv.unreadCount = (conv.unreadCount || 0) > 0 ? 0 : 1;
+                persistUserData();
+                renderConversationList();
+                dmContextMenu.classList.add('hidden');
+            } else if (action === 'toggle-mute') {
+                conv.muted = !conv.muted;
+                persistUserData();
+                renderConversationList();
+                dmContextMenu.classList.add('hidden');
+            } else if (action === 'toggle-pin') {
+                conv.pinned = !conv.pinned;
+                persistUserData();
+                renderConversationList();
+                dmContextMenu.classList.add('hidden');
+            } else if (action === 'toggle-archive') {
+                conv.archived = !conv.archived;
+                persistUserData();
+                renderConversationList();
+                dmContextMenu.classList.add('hidden');
+            } else if (action === 'delete') {
+                if (!confirm('Delete this conversation?')) { dmContextMenu.classList.add('hidden'); return; }
+                conversations = conversations.filter(c => c.id !== conv.id);
+                delete convMessages[conv.id];
+                if (sharedConvUnsubs.has(conv.id)) {
+                    try { sharedConvUnsubs.get(conv.id)(); } catch (e) {}
+                    sharedConvUnsubs.delete(conv.id);
+                }
+                if (activeConversationId === conv.id) activeConversationId = null;
+                persistUserData();
+                renderConversationList();
+                dmContextMenu.classList.add('hidden');
+            }
+        });
+
+        /* =========================================================
+           Servers display — REMOVED per request
+        ========================================================= */
+        function renderCreatedServersInCommunities() {
+            /* Servers display intentionally removed */
+        }
+
+        /* =========================================================
+           Settings screens
+        ========================================================= */
+        function openSubSettings(name) {
+            settingsSubScreen.classList.remove('hidden');
+            subAccountView.classList.add('hidden');
+            subAppearanceView.classList.add('hidden');
+            subPrivacyView.classList.add('hidden');
+            subSecurityView.classList.add('hidden');
+            subChatView.classList.add('hidden');
+            subExtraView.classList.add('hidden');
+
+            if (name === 'account') {
+                subSettingsTitle.textContent = 'Account';
+                subAccountView.classList.remove('hidden');
+            } else if (name === 'appearance') {
+                subSettingsTitle.textContent = 'Appearance';
+                subAppearanceView.classList.remove('hidden');
+            } else if (name === 'privacy') {
+                subSettingsTitle.textContent = 'Privacy';
+                subPrivacyView.classList.remove('hidden');
+            } else if (name === 'security') {
+                subSettingsTitle.textContent = 'Security';
+                subSecurityView.classList.remove('hidden');
+            } else if (name === 'chat') {
+                subSettingsTitle.textContent = 'Chat';
+                subChatView.classList.remove('hidden');
+                renderSentMessagesHistory();
+            } else {
+                subSettingsTitle.textContent = name.charAt(0).toUpperCase() + name.slice(1);
+                subExtraView.classList.remove('hidden');
+                extraSubContent.innerHTML = '<div class="text-xs text-zinc-500 py-4 text-center">This section is not available yet.</div>';
+            }
+        }
+
+        function closeSubSettings() { settingsSubScreen.classList.add('hidden'); }
+
+        document.querySelectorAll('[data-open-subsettings]').forEach(btn => {
+            btn.addEventListener('click', () => openSubSettings(btn.getAttribute('data-open-subsettings')));
+        });
+        $('backFromSubSettingsBtn').addEventListener('click', closeSubSettings);
+
+        $('closeSettingsBtn').addEventListener('click', () => {
+            settingsScreen.classList.add('hidden');
+            mainScreen.classList.remove('hidden');
+        });
+        $('openSettingsBtn').addEventListener('click', () => {
+            mainScreen.classList.add('hidden');
+            settingsScreen.classList.remove('hidden');
+            syncProfileSettingsUI();
+        });
+        $('settingsEditProfileBtn').addEventListener('click', () => openSubSettings('account'));
+        $('editProfileToastBtn').addEventListener('click', () => openSubSettings('account'));
+        $('settingsShareProfileBtn').addEventListener('click', () => showToast('Profile link copied!'));
+
+        $('accSaveDisplayNameBtn').addEventListener('click', () => {
+            const val = $('accDisplayNameInput').value.trim();
+            if (val.length < 2) { showToast('Display name too short'); return; }
+            userSettings.displayName = val;
+            persistUserData();
+            syncProfileSettingsUI();
+            showToast('Display name saved');
+        });
+
+        $('accBioInput').addEventListener('input', () => {
+            const val = $('accBioInput').value;
+            $('accBioCount').textContent = String(val.length);
+            userSettings.bio = val;
+            persistUserData();
+        });
+
+        $('accChangePhotoBtn').addEventListener('click', () => $('accPhotoFileInput').click());
+        $('accPhotoFileInput').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                userSettings.avatarDataUrl = ev.target.result;
+                persistUserData();
+                syncProfileSettingsUI();
+                showToast('Photo updated');
+            };
+            reader.readAsDataURL(file);
+        });
+
+        $('accPublicPostsToggle').addEventListener('click', () => {
+            userSettings.publicPosts = !userSettings.publicPosts;
+            persistUserData();
+            syncProfileSettingsUI();
+        });
+
+        $('privacyActivityToggle').addEventListener('click', () => {
+            userSettings.activityStatus = !userSettings.activityStatus;
+            persistUserData();
+            syncProfileSettingsUI();
+        });
+
+        /* Appearance */
+        $('schemeLightCard').addEventListener('click', () => {
+            userSettings.theme = 'light';
+            applyUserSettings();
+            persistUserData();
+            syncProfileSettingsUI();
+        });
+        $('schemeDarkCard').addEventListener('click', () => {
+            userSettings.theme = 'dark';
+            applyUserSettings();
+            persistUserData();
+            syncProfileSettingsUI();
+        });
+
+        const ACCENT_SWATCHES = ['#f97316', '#ef4444', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#06b6d4', '#10b981', '#84cc16', '#eab308', '#78716c'];
+
+        function renderAppearanceSwatches() {
+            const row = $('appearanceSwatchesRow');
+            if (!row) return;
+            row.innerHTML = ACCENT_SWATCHES.map(hex => {
+                const isActive = (userSettings.accentHex || '').toLowerCase() === hex.toLowerCase();
+                return `<button type="button" data-accent="${hex}" class="btn-press w-9 h-9 rounded-full ${isActive ? 'ring-2 ring-offset-2 ring-zinc-900 dark:ring-white' : ''}" style="background:${hex}"></button>`;
+            }).join('');
+            row.querySelectorAll('[data-accent]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    userSettings.accentHex = btn.getAttribute('data-accent');
+                    applyUserSettings();
+                    persistUserData();
+                    syncProfileSettingsUI();
+                });
+            });
+        }
+
+        $('customAccentHexInput').addEventListener('change', () => {
+            const val = $('customAccentHexInput').value.trim();
+            if (/^#[0-9a-fA-F]{6}$/.test(val)) {
+                userSettings.accentHex = val;
+                applyUserSettings();
+                persistUserData();
+                syncProfileSettingsUI();
+                showToast('Accent color updated');
+            } else {
+                showToast('Invalid hex color');
+            }
+        });
+
+        function syncChatFontButtons() {
+            document.querySelectorAll('.chat-font-btn').forEach(btn => {
+                const isActive = btn.getAttribute('data-chat-font') === (userSettings.chatFont || 'Inter, sans-serif');
+                btn.className = isActive
+                    ? 'chat-font-btn btn-press py-2 px-2.5 rounded-xl border-2 border-orange-500 text-xs font-semibold'
+                    : 'chat-font-btn btn-press py-2 px-2.5 rounded-xl border border-black/15 dark:border-white/15 text-xs font-semibold';
+            });
+        }
+
+        document.querySelectorAll('.chat-font-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                userSettings.chatFont = btn.getAttribute('data-chat-font');
+                applyUserSettings();
+                persistUserData();
+                syncChatFontButtons();
+            });
+        });
+
+        function renderSentMessagesHistory() {
+            const list = $('sentMessagesHistoryList');
+            const badge = $('sentMessagesCountBadge');
+            if (!list || !badge) return;
+
+            const myKey = currentUser ? currentUser.username.toLowerCase() : '';
+            const sent = [];
+            Object.keys(convMessages).forEach(convId => {
+                (convMessages[convId] || []).forEach(m => {
+                    if ((m.senderLower || '') === myKey) sent.push(m);
+                });
+            });
+            sent.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+            badge.textContent = String(sent.length);
+
+            if (sent.length === 0) {
+                list.innerHTML = '<div class="text-xs text-zinc-500 text-center py-4">No messages yet</div>';
+                return;
+            }
+
+            list.innerHTML = sent.slice(0, 20).map(m => `
+                <div class="p-2.5 rounded-xl border border-black/10 dark:border-white/10">
+                    <div class="text-[12px] text-zinc-900 dark:text-white">${escapeHtml(m.text || '')}</div>
+                    <div class="text-[10px] text-zinc-500 mt-1">${formatTime(m.timestamp)}</div>
+                </div>`).join('');
+        }
+
+        function renderAddedAccounts() {
+            const list = $('addedAccountsList');
+            if (!list) return;
+            const accounts = getAddedAccounts();
+            if (accounts.length <= 1) { list.innerHTML = ''; return; }
+            list.innerHTML = accounts.map(u => {
+                const isCurrent = currentUser && currentUser.username.toLowerCase() === u.toLowerCase();
+                return `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.04]">
+                    <span class="text-[12px] text-zinc-700 dark:text-zinc-300">@${escapeHtml(u)}${isCurrent ? ' (current)' : ''}</span>
+                    ${!isCurrent ? `<button type="button" data-switch-account="${escapeHtml(u)}" class="text-[11px] font-semibold text-sky-600 dark:text-sky-400">Switch</button>` : ''}
+                </div>`;
+            }).join('');
+            list.querySelectorAll('[data-switch-account]').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    signOut();
+                    $('signinUsername').value = btn.getAttribute('data-switch-account');
+                });
+            });
+        }
+
+        $('secLogoutBtn').addEventListener('click', signOut);
+        $('secChangePasswordBtn').addEventListener('click', () => showToast('Password change not implemented yet'));
+        $('secAddAccountBtn').addEventListener('click', () => { signOut(); setAuthMode('signin'); });
+
+        /* Privacy */
+        $('visEveryoneBtn').addEventListener('click', () => {
+            $('visFriendsCheck').checked = true;
+            $('visFollowersCheck').checked = true;
+            $('visFollowingCheck').checked = true;
+            persistPrivacyFromChecks();
+        });
+        $('visNoOneBtn').addEventListener('click', () => {
+            $('visFriendsCheck').checked = false;
+            $('visFollowersCheck').checked = false;
+            $('visFollowingCheck').checked = false;
+            persistPrivacyFromChecks();
+        });
+        ['visFriendsCheck', 'visFollowersCheck', 'visFollowingCheck'].forEach(id => {
+            const el = $(id);
+            if (el) el.addEventListener('change', persistPrivacyFromChecks);
+        });
+
+        /* =========================================================
+           Create server wizard (minimal)
+        ========================================================= */
+        $('openCreateServerBtn').addEventListener('click', () => {
+            mainScreen.classList.add('hidden');
+            createRoomScreen.classList.remove('hidden');
+        });
+        $('wizardCloseBtn').addEventListener('click', () => {
+            createRoomScreen.classList.add('hidden');
+            mainScreen.classList.remove('hidden');
+        });
+        $('wizardBackBtn').addEventListener('click', () => {
+            createRoomScreen.classList.add('hidden');
+            mainScreen.classList.remove('hidden');
+        });
+        $('wizardPrimaryBtn').addEventListener('click', () => showToast('Server creation not implemented'));
+        $('wizardSecondaryBtn').addEventListener('click', () => showToast('Skipped'));
+
+        /* =========================================================
+           Init
+        ========================================================= */
+        syncThemeIcon();
+        setFirebaseStatus(firebaseReady, firebaseReady ? 'Connected' : 'Offline');
     </script>
 </body>
 </html>
