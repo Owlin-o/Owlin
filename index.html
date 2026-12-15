@@ -804,7 +804,7 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
 
 <script type="module">
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, where } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, where, updateDoc, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
@@ -933,6 +933,7 @@ let selectedServerAvatarDataUrl = '';
 let draftServerParticipants = new Set();
 let pendingChatOptionUsername = null;
 let viewingServerProfileId = null;
+let joinCallBannerMode = 'join';
 
 const convMessages = {};
 const sharedConvUnsubs = new Map();
@@ -1055,7 +1056,7 @@ function isFriendUsername(username) {
 
 function persistUserData() {
   if (!currentUser) return;
-  const convsToSave = conversations.map(c => {
+  const convsToSave = conversations.filter(c => !c.isServer).map(c => {
     const cp = Object.assign({}, c);
     delete cp.messages;
     return cp;
@@ -1452,7 +1453,10 @@ async function signInUser(account) {
   const userBlob = readUserBlob(account.username);
   userSettings = userBlob.settings;
   if (!userSettings.displayName) userSettings.displayName = account.displayName || account.username;
-  conversations = (userBlob.conversations || []).filter(c => c && !String(c.id || '').startsWith('server_'));
+  conversations = (userBlob.conversations || []).filter(c => c && !c.isServer);
+  conversations.forEach(c => {
+    if (c.call && (!c.call.by || !Array.isArray(c.call.participants))) c.call = null;
+  });
   activeConversationId = null;
   currentFilter = 'all';
   applyUserSettings();
@@ -1472,7 +1476,6 @@ async function signInUser(account) {
   _presenceTimer = setInterval(() => {
     if (currentUser && document.visibilityState === 'visible') updateAccountOnline(currentUser.username, true);
   }, 25000);
-  window.addEventListener('beforeunload', () => { if (currentUser) updateAccountOnline(currentUser.username, false); });
 }
 
 /* ============ Realtime listeners ============ */
@@ -1495,10 +1498,12 @@ function startSharedConversationListener() {
     const q = query(collection(db, COL_CONV), where('participants', 'array-contains', myKey));
     _sharedConvUnsub = onSnapshot(q, (snap) => {
       let anyChange = false;
+      const seenIds = new Set();
       snap.forEach(d => {
         const data = d.data() || {};
         const convId = d.id;
         if (String(convId).startsWith('server_')) return;
+        seenIds.add(convId);
         const msgs = Array.isArray(data.messages) ? data.messages : [];
         const existing = conversations.find(c => c.id === convId);
         if (existing) {
@@ -1510,7 +1515,10 @@ function startSharedConversationListener() {
           if (data.iconColor) existing.iconColor = data.iconColor;
           if (Array.isArray(data.participants)) existing.participants = data.participants;
           if (data.pinnedMessageId !== undefined) existing.pinnedMessageId = data.pinnedMessageId;
-          if (data.call) existing.call = data.call;
+          if (data.call !== undefined) {
+            if (data.call && data.call.by && Array.isArray(data.call.participants)) existing.call = data.call;
+            else existing.call = null;
+          }
           if (data.banned) existing.banned = data.banned;
           if (data.timeouts) existing.timeouts = data.timeouts;
           if (data.joinRequests) existing.joinRequests = data.joinRequests;
@@ -1542,12 +1550,28 @@ function startSharedConversationListener() {
             banned: data.banned || [],
             timeouts: data.timeouts || {},
             joinRequests: data.joinRequests || [],
-            call: data.call || null
+            call: (data.call && data.call.by && Array.isArray(data.call.participants)) ? data.call : null
           });
           convMessages[convId] = msgs;
           anyChange = true;
         }
       });
+      // Reconcile: remove servers that are no longer in the snapshot (i.e., I'm no longer a participant)
+      if (!snap.metadata.fromCache) {
+        const toRemove = conversations.filter(c => {
+          if (!c.isServer) return false;
+          if (seenIds.has(c.id)) return false;
+          if (c._justCreated && Date.now() - c._justCreated < 15000) return false;
+          return true;
+        });
+        toRemove.forEach(c => {
+          conversations = conversations.filter(x => x.id !== c.id);
+          delete convMessages[c.id];
+          const unsub = sharedConvUnsubs.get(c.id);
+          if (unsub) { try { unsub(); } catch(e){} sharedConvUnsubs.delete(c.id); }
+          anyChange = true;
+        });
+      }
       if (anyChange) { syncConversationSubscriptions(); persistUserData(); }
       renderConversationList();
       renderServersFloating();
@@ -1572,7 +1596,10 @@ function attachRealtimeSync() {
     if (!Array.isArray(userSettings.notifications)) userSettings.notifications = [];
     const newFriends = userSettings.friends.filter(u => !prevFriends.includes(String(u).toLowerCase()));
     if (newFriends.length > 0) showChatOption(newFriends[0]);
-    conversations = (data.conversations || []).filter(c => c && !String(c.id || '').startsWith('server_'));
+    conversations = (data.conversations || []).filter(c => c && !c.isServer);
+    conversations.forEach(c => {
+      if (c.call && (!c.call.by || !Array.isArray(c.call.participants))) c.call = null;
+    });
     applyUserSettings();
     syncProfileSettingsUI();
     syncConversationSubscriptions();
@@ -1615,7 +1642,10 @@ function subscribeConversation(convId) {
     if (conv) {
       const last = msgs[msgs.length - 1];
       if (last) { conv.lastActivity = last.timestamp || Date.now(); conv.timeLabel = formatTime(last.timestamp); }
-      if (data.call !== undefined) conv.call = data.call;
+      if (data.call !== undefined) {
+        if (data.call && data.call.by && Array.isArray(data.call.participants)) conv.call = data.call;
+        else conv.call = null;
+      }
       if (data.name) conv.name = data.name;
       if (data.avatarDataUrl !== undefined) conv.avatarDataUrl = data.avatarDataUrl;
       if (data.icon) conv.icon = data.icon;
@@ -1665,6 +1695,7 @@ async function writeSharedMessages(conv, msgs) {
       ? conv.participants.map(p => String(p).toLowerCase())
       : [currentUser ? currentUser.username.toLowerCase() : '', (conv.peerUsername || '').toLowerCase()].filter(Boolean);
     const payload = { id: conv.id, participants, messages: msgs, lastActivity: Date.now(), updatedAt: Date.now() };
+    if (conv.call !== undefined) payload.call = conv.call;
     if (conv.isGroup) {
       payload.isGroup = true;
       if (conv.isServer) {
@@ -1710,6 +1741,9 @@ async function switchAccountTo(username) {
   if (currentUser) updateAccountOnline(currentUser.username, false);
   endCallLocal();
   unsubscribeAllConversations();
+  if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
+  if (_accountsUnsub) { try { _accountsUnsub(); } catch(e){} _accountsUnsub = null; }
+  if (_sharedConvUnsub) { try { _sharedConvUnsub(); } catch(e){} _sharedConvUnsub = null; }
   await signInUser(acc);
   showToast(`Switched to @${acc.username}`);
 }
@@ -2491,7 +2525,7 @@ function openServerScreen(serverId) {
       } else {
         $('serverAvatarPreview').textContent = getInitials(conv.name || '?');
       }
-      (conv.participants || []).forEach(p => draftServerParticipants.add(p));
+      (conv.participants || []).forEach(p => draftServerParticipants.add(String(p).toLowerCase()));
       $('editServerExtras').classList.remove('hidden');
       $('editServerExtras').classList.add('flex');
       renderServerMembers(conv);
@@ -2539,7 +2573,8 @@ function renderServerAddPeopleList() {
 function renderServerMembers(conv) {
   const list = $('serverMembersManageList');
   if (!list) return;
-  const members = (conv.participants || []).filter(u => u && u !== (currentUser.username.toLowerCase()));
+  const myKey = currentUser.username.toLowerCase();
+  const members = (conv.participants || []).filter(u => u && u !== myKey);
   if (members.length === 0) {
     list.innerHTML = '<div class="text-xs text-zinc-500">No other members</div>';
     return;
@@ -2573,31 +2608,33 @@ $('removeServerPicBtn').addEventListener('click', () => {
 $('saveServerBtn').addEventListener('click', async () => {
   const name = $('serverNameInput').value.trim();
   if (!name) { showToast('Enter a server name'); return; }
+  const myKey = currentUser.username.toLowerCase();
+  const participantsSet = new Set([...draftServerParticipants].map(p => String(p).toLowerCase()));
+  participantsSet.add(myKey);
+  const participants = Array.from(participantsSet);
   if (editingServerId) {
     const conv = conversations.find(c => c.id === editingServerId);
     if (!conv) return;
     conv.name = name;
     if (selectedServerAvatarDataUrl) conv.avatarDataUrl = selectedServerAvatarDataUrl;
-    conv.participants = [...draftServerParticipants];
-    if (!conv.participants.includes(currentUser.username.toLowerCase())) conv.participants.push(currentUser.username.toLowerCase());
+    conv.participants = participants;
     await writeSharedMessages(conv, convMessages[conv.id] || []);
     persistUserData();
     showToast('Server updated');
   } else {
     const id = 'srv_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-    const participants = [...draftServerParticipants];
-    participants.push(currentUser.username.toLowerCase());
     const conv = {
       id, isGroup: true, isServer: true,
       name, avatarDataUrl: selectedServerAvatarDataUrl,
       owner: currentUser.username, participants,
       messages: [], lastActivity: Date.now(), unreadCount: 0,
-      banned: [], joinRequests: [], timeouts: {}
+      banned: [], joinRequests: [], timeouts: {},
+      _justCreated: Date.now()
     };
-    conversations.push(conv);
-    convMessages[id] = [];
     await ensureSharedConversation(id, participants, { type: 'server', name, owner: currentUser.username, avatarDataUrl: selectedServerAvatarDataUrl });
     await writeSharedMessages(conv, []);
+    if (!conversations.some(c => c.id === id)) conversations.push(conv);
+    if (!convMessages[id]) convMessages[id] = [];
     persistUserData();
     subscribeConversation(id);
     showToast('Server created');
@@ -2614,13 +2651,20 @@ $('editServerBtn').addEventListener('click', () => {
 });
 
 $('deleteServerBtn').addEventListener('click', async () => {
-  if (!editingServerId) return;
+  if (!editingServerId || !currentUser) return;
   const conv = conversations.find(c => c.id === editingServerId);
   if (!conv) return;
   if (conv.owner !== currentUser.username) { showToast('Only the owner can delete'); return; }
-  try { await deleteDoc(doc(db, COL_CONV, conv.id)); } catch(e){}
+  try { await deleteDoc(doc(db, COL_CONV, editingServerId)); } catch(e){}
   conversations = conversations.filter(c => c.id !== editingServerId);
   delete convMessages[editingServerId];
+  const unsub = sharedConvUnsubs.get(editingServerId);
+  if (unsub) { try { unsub(); } catch(e){} sharedConvUnsubs.delete(editingServerId); }
+  if (activeConversationId === editingServerId) {
+    chatRoomScreen.classList.add('hidden');
+    mainScreen.classList.remove('hidden');
+    activeConversationId = null;
+  }
   persistUserData();
   showToast('Server deleted');
   editingServerId = null;
@@ -2630,14 +2674,23 @@ $('deleteServerBtn').addEventListener('click', async () => {
 });
 
 $('leaveServerBtn').addEventListener('click', async () => {
-  if (!editingServerId) return;
+  if (!editingServerId || !currentUser) return;
   const conv = conversations.find(c => c.id === editingServerId);
   if (!conv) return;
-  conv.participants = (conv.participants || []).filter(p => p !== currentUser.username.toLowerCase());
+  const myKey = currentUser.username.toLowerCase();
   conversations = conversations.filter(c => c.id !== editingServerId);
   delete convMessages[editingServerId];
+  const unsub = sharedConvUnsubs.get(editingServerId);
+  if (unsub) { try { unsub(); } catch(e){} sharedConvUnsubs.delete(editingServerId); }
+  if (activeConversationId === editingServerId) {
+    chatRoomScreen.classList.add('hidden');
+    mainScreen.classList.remove('hidden');
+    activeConversationId = null;
+  }
   persistUserData();
-  try { await setDoc(doc(db, COL_CONV, editingServerId), { participants: conv.participants }, { merge: true }); } catch(e){}
+  try {
+    await updateDoc(doc(db, COL_CONV, editingServerId), { participants: arrayRemove(myKey) });
+  } catch(e) { console.warn('leave server write failed:', e); }
   showToast('Left server');
   editingServerId = null;
   serverScreen.classList.add('hidden');
@@ -2742,10 +2795,19 @@ $('chatPinMsgBtn').addEventListener('click', () => {
 });
 
 /* ============ Calls ============ */
-$('chatStartCallBtn').addEventListener('click', startCall);
-$('joinCallBtn').addEventListener('click', startCall);
+$('chatStartCallBtn').addEventListener('click', () => startCall(false));
+$('joinCallBtn').addEventListener('click', () => {
+  if (joinCallBannerMode === 'rejoin') {
+    $('callOverlay').classList.remove('hidden');
+    renderCallGrid();
+  } else {
+    startCall(true);
+  }
+});
 $('callEndBtn').addEventListener('click', endCallLocal);
-$('minimizeCallBtn').addEventListener('click', endCallLocal);
+$('minimizeCallBtn').addEventListener('click', () => {
+  $('callOverlay').classList.add('hidden');
+});
 $('callMicBtn').addEventListener('click', () => {
   callMicEnabled = !callMicEnabled;
   if (localCallStream) localCallStream.getAudioTracks().forEach(t => t.enabled = callMicEnabled);
@@ -2757,11 +2819,20 @@ $('callCamBtn').addEventListener('click', () => {
   $('callCamBtn').classList.toggle('bg-red-600', !callCamEnabled);
 });
 
-async function startCall() {
-  if (!activeConversationId) return;
+async function startCall(isJoining = false) {
+  if (!activeConversationId || !currentUser) return;
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) return;
+  if (activeCallConvId) endCallLocal();
   activeCallConvId = activeConversationId;
+  const myKey = currentUser.username.toLowerCase();
+  if (isJoining && conv.call && Array.isArray(conv.call.participants)) {
+    if (!conv.call.participants.includes(myKey)) conv.call.participants.push(myKey);
+  } else {
+    conv.call = { by: currentUser.username, startedAt: Date.now(), participants: [myKey] };
+  }
+  callStartedAt = conv.call.startedAt || Date.now();
+  $('joinCallBanner').classList.add('hidden');
   try {
     localCallStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
     callCamEnabled = true;
@@ -2769,10 +2840,12 @@ async function startCall() {
     try { localCallStream = await navigator.mediaDevices.getUserMedia({ audio: true }); callCamEnabled = false; }
     catch (e2) { showToast('Camera/mic unavailable'); return; }
   }
-  callStartedAt = Date.now();
+  callMicEnabled = true;
   $('callTitle').textContent = 'Call — ' + getConversationTitle(conv);
   $('callTimer').textContent = '00:00';
   $('callOverlay').classList.remove('hidden');
+  $('callMicBtn').classList.remove('bg-red-600');
+  $('callCamBtn').classList.remove('bg-red-600');
   renderCallGrid();
   clearInterval(callTimerInterval);
   callTimerInterval = setInterval(() => {
@@ -2780,7 +2853,6 @@ async function startCall() {
     const m = Math.floor(s / 60);
     $('callTimer').textContent = String(m).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
   }, 1000);
-  conv.call = { by: currentUser.username, startedAt: callStartedAt };
   await writeSharedMessages(conv, convMessages[conv.id] || []);
   persistUserData();
 }
@@ -2816,27 +2888,73 @@ function endCallLocal() {
   }
   if (callTimerInterval) { clearInterval(callTimerInterval); callTimerInterval = null; }
   $('callOverlay').classList.add('hidden');
-  if (activeCallConvId) {
+  callMicEnabled = true; callCamEnabled = false;
+  $('callMicBtn').classList.remove('bg-red-600');
+  $('callCamBtn').classList.remove('bg-red-600');
+  if (activeCallConvId && currentUser) {
     const conv = conversations.find(c => c.id === activeCallConvId);
-    if (conv) {
-      conv.call = null;
+    if (conv && conv.call) {
+      const myKey = currentUser.username.toLowerCase();
+      conv.call.participants = (conv.call.participants || []).filter(p => p !== myKey);
+      if (conv.call.participants.length === 0) conv.call = null;
       writeSharedMessages(conv, convMessages[conv.id] || []).catch(()=>{});
     }
     activeCallConvId = null;
   }
 }
 
-/* Show call banner when a call is active in the open chat */
+/* Call banner + cleanup interval */
 setInterval(() => {
   const banner = $('joinCallBanner');
   if (!banner) return;
-  if (!activeConversationId || chatRoomScreen.classList.contains('hidden')) { banner.classList.add('hidden'); return; }
+  if (!activeConversationId || chatRoomScreen.classList.contains('hidden') || !currentUser) {
+    banner.classList.add('hidden');
+    return;
+  }
   const conv = conversations.find(c => c.id === activeConversationId);
-  if (conv && conv.call && conv.call.by !== (currentUser?.username || '')) {
-    banner.classList.remove('hidden');
-    $('joinCallBannerText').textContent = `@${conv.call.by} started a call`;
+  if (!conv) { banner.classList.add('hidden'); return; }
+  const myKey = currentUser.username.toLowerCase();
+  let call = conv.call;
+  if (call && (!call.by || !Array.isArray(call.participants))) {
+    call = null;
+    conv.call = null;
+    writeSharedMessages(conv, convMessages[conv.id] || []).catch(()=>{});
+  }
+  if (call) {
+    const starterAcc = findAccount(call.by);
+    const starterOnline = starterAcc && starterAcc.online;
+    const age = Date.now() - (call.startedAt || 0);
+    if ((!starterOnline && age > 30000) || age > 2 * 60 * 60 * 1000) {
+      conv.call = null;
+      call = null;
+      writeSharedMessages(conv, convMessages[conv.id] || []).catch(()=>{});
+    }
+  }
+  if (call && call.participants.length > 0) {
+    const inCall = call.participants.includes(myKey);
+    if (inCall) {
+      if ($('callOverlay').classList.contains('hidden')) {
+        banner.classList.remove('hidden');
+        $('joinCallBannerText').textContent = 'You are in a call';
+        $('joinCallBtn').textContent = 'Rejoin';
+        joinCallBannerMode = 'rejoin';
+      } else {
+        banner.classList.add('hidden');
+      }
+    } else {
+      banner.classList.remove('hidden');
+      $('joinCallBannerText').textContent = `@${call.by} started a call`;
+      $('joinCallBtn').textContent = 'Join Call';
+      joinCallBannerMode = 'join';
+    }
   } else {
     banner.classList.add('hidden');
+  }
+  if (activeCallConvId) {
+    const callConv = conversations.find(c => c.id === activeCallConvId);
+    if (!callConv || !callConv.call || !Array.isArray(callConv.call.participants) || callConv.call.participants.length === 0) {
+      endCallLocal();
+    }
   }
 }, 1500);
 
@@ -3061,6 +3179,20 @@ document.addEventListener('click', (e) => {
   if (!menu || menu.classList.contains('hidden')) return;
   if (menu.contains(e.target) || $('chatPlusBtn').contains(e.target)) return;
   menu.classList.add('hidden');
+});
+
+/* Global unload cleanup */
+window.addEventListener('beforeunload', () => {
+  if (currentUser) {
+    updateAccountOnline(currentUser.username, false);
+    if (activeCallConvId) endCallLocal();
+  }
+});
+window.addEventListener('pagehide', () => {
+  if (currentUser) {
+    updateAccountOnline(currentUser.username, false);
+    if (activeCallConvId) endCallLocal();
+  }
 });
 </script>
 </body>
