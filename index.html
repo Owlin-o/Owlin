@@ -215,8 +215,11 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
 
     <header class="px-3.5 pt-3 pb-2 flex items-center justify-between gap-2 shrink-0 relative z-30">
       <button id="logoBtn" type="button" class="btn-press flex items-center gap-2">
-        <div id="logoAvatar" class="w-9 h-9 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center shrink-0">
-          <span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">?</span>
+        <div class="relative w-10 h-10 shrink-0">
+          <div id="logoAvatar" class="w-full h-full rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-black">
+            <span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">?</span>
+          </div>
+          <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-black z-10"></span>
         </div>
         <span id="logoLabel" class="text-[19px] font-extrabold tracking-tight text-zinc-950 dark:text-white">Chat</span>
       </button>
@@ -257,7 +260,7 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
     </header>
 
     <div id="onlineStripWrap" class="px-3.5 pb-2 shrink-0">
-      <div id="onlineStrip" class="flex items-center gap-3 overflow-x-auto no-scrollbar min-h-[48px] pt-1"></div>
+      <div id="onlineStrip" class="flex items-center gap-3 overflow-x-auto no-scrollbar min-h-[56px] pt-1"></div>
     </div>
 
     <div id="chatsTopExtras" class="px-4 pb-2 shrink-0 select-none hidden">
@@ -386,9 +389,12 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
         </button>
         <button id="chatRoomHeaderProfileBtn" class="min-w-0 text-left flex items-center gap-2">
-          <div id="chatRoomAvatarWrap" class="w-9 h-9 rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center shrink-0">
-            <img id="chatRoomAvatarImg" src="" class="hidden w-full h-full object-cover">
-            <span id="chatRoomAvatarInitials" class="text-[12px] font-bold"></span>
+          <div class="relative w-10 h-10 shrink-0">
+            <div id="chatRoomAvatarWrap" class="w-full h-full rounded-full bg-black/10 dark:bg-white/15 overflow-hidden flex items-center justify-center">
+              <img id="chatRoomAvatarImg" src="" class="hidden w-full h-full object-cover">
+              <span id="chatRoomAvatarInitials" class="text-[12px] font-bold"></span>
+            </div>
+            <span id="chatRoomOnlineDot" class="hidden absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-black z-10"></span>
           </div>
           <div class="min-w-0">
             <h2 id="chatRoomTitle" class="text-[16px] font-bold text-zinc-950 dark:text-white truncate">Chat</h2>
@@ -398,7 +404,7 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
       </div>
 
       <div class="flex items-center gap-1 shrink-0">
-        <button id="chatMyProfileBtn" type="button" class="btn-press w-8 h-8 rounded-full overflow-hidden bg-black/5 dark:bg-white/10 flex items-center justify-center" title="My Profile">
+        <button id="chatMyProfileBtn" type="button" class="btn-press w-9 h-9 rounded-full overflow-hidden bg-black/5 dark:bg-white/10 flex items-center justify-center ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-black" title="My Profile">
           <span id="chatMyProfileInitials" class="text-[11px] font-bold text-zinc-700 dark:text-zinc-200"></span>
         </button>
         <button id="editServerBtn" type="button" class="hidden btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 items-center justify-center text-zinc-800 dark:text-zinc-200" title="Edit Server">
@@ -494,7 +500,7 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
 
       <div class="p-3.5 rounded-2xl border border-black/10 dark:border-white/15">
         <div class="text-[13px] font-bold mb-2">Add People to Server</div>
-        <div id="serverAddPeopleList" class="flex flex-col gap-2 max-h-44 overflow-y-auto no-scrollbar"></div>
+        <div id="serverAddPeopleList" class="flex flex-col gap-2 max-h-56 overflow-y-auto no-scrollbar"></div>
       </div>
 
       <div id="editServerExtras" class="hidden flex-col gap-4">
@@ -746,7 +752,7 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
           <button id="secLogoutBtn" type="button" class="btn-press w-full px-4 py-3 text-left text-red-500 text-[14px] font-semibold rounded-xl border border-red-500/20 bg-red-500/5">Log out</button>
           <div class="p-3.5 rounded-xl border border-red-500/20 bg-red-500/5 flex flex-col gap-2">
             <div class="text-[13.5px] font-semibold text-red-500">Delete Account</div>
-            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Confirm password to permanently delete account and messages.</div>
+            <div class="text-[11px] text-zinc-500 dark:text-zinc-400">Confirm password to permanently delete account, remove you from servers, and free your username.</div>
             <input id="deleteAccPasswordInput" type="password" placeholder="Confirm password" class="w-full px-3 py-2 rounded-xl border border-black/10 dark:border-white/15 bg-white dark:bg-white/[0.06] text-[13px] focus:outline-none">
             <button id="deleteAccountBtn" type="button" class="btn-press w-full h-10 rounded-xl bg-red-600 text-white text-xs font-bold">Delete My Account</button>
           </div>
@@ -803,8 +809,26 @@ body { font-family: var(--screen-font); transition: background-color .3s ease, c
 </div>
 
 <script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
-import { initializeFirestore, doc, getDoc, setDoc, deleteDoc, collection, getDocs, onSnapshot, query, where, updateDoc, arrayRemove } from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
+import {
+  initializeApp
+} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js';
+import {
+  initializeFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  deleteDoc,
+  collection,
+  getDocs,
+  onSnapshot,
+  query,
+  where,
+  updateDoc,
+  arrayUnion,
+  arrayRemove,
+  increment,
+  limit
+} from 'https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js';
 
 const firebaseConfig = {
   apiKey: "AIzaSyDxpBbsv-Ij_wyKe6SyLYU9ZAUdzYch5Zk",
@@ -823,12 +847,23 @@ try {
   firebaseReady = true;
 } catch (e) { console.error('Firebase init failed:', e); }
 
-const SESSION_ID = Math.random().toString(36).slice(2) + Date.now().toString(36);
-const COL_ACCOUNTS = 'accounts_v3';
-const COL_USERDATA = 'userdata_v3';
-const COL_CONV = 'conversations_v3';
-const SESSION_KEY = 'owlin_session_v3';
-const ADDED_ACCOUNTS_KEY = 'owlin_added_accounts_v3';
+/* ===== Fresh v4 collections (old v3 data is ignored/cleared) ===== */
+const COL_ACCOUNTS = 'accounts_v4';
+const COL_USERNAMES = 'usernames_v4';
+const COL_USERS = 'users_v4';
+const COL_FRIEND_REQ = 'friend_requests_v4';
+const COL_FOLLOWS = 'follows_v4';
+const COL_NOTIFS = 'notifications_v4';
+const COL_CONV = 'conversations_v4';
+
+const SESSION_KEY = 'owlin_session_v4';
+const ADDED_ACCOUNTS_KEY = 'owlin_added_accounts_v4';
+
+/* Wipe old v3 local keys so no old session/accounts leak */
+try {
+  localStorage.removeItem('owlin_session_v3');
+  localStorage.removeItem('owlin_added_accounts_v3');
+} catch(e){}
 
 const $ = (id) => document.getElementById(id);
 function escapeHtml(str) {
@@ -859,13 +894,6 @@ function timeAgo(ts) {
   if (h < 24) return h + 'h';
   return Math.floor(h / 24) + 'd';
 }
-function senderColor(username) {
-  const palette = ['#5b6cf9','#f97316','#10b981','#ec4899','#06b6d4','#8b5cf6','#eab308','#ef4444'];
-  const s = String(username || '').toLowerCase();
-  let hash = 0;
-  for (let i = 0; i < s.length; i++) hash = (hash * 31 + s.charCodeAt(i)) >>> 0;
-  return palette[hash % palette.length];
-}
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('.btn-press');
@@ -881,7 +909,7 @@ document.addEventListener('click', (e) => {
   setTimeout(() => ripple.remove(), 420);
 });
 
-/* ============ Font lists ============ */
+/* ============ Fonts ============ */
 const ALL_FONTS = [
   { name: 'Inter', value: "'Inter', system-ui, sans-serif" },
   { name: 'Roboto', value: "'Roboto', sans-serif" },
@@ -911,27 +939,29 @@ const SCREEN_FONTS = ALL_FONTS;
 const CHAT_FONTS = ALL_FONTS;
 
 /* ============ State ============ */
-let _accountsCache = [];
-let _userDataCache = {};
-let _currentUserUnsub = null;
-let _accountsUnsub = null;
-let _sharedConvUnsub = null;
+let _accountsCache = {}; // uid -> account doc
+let _accountsList = [];  // array of account docs
+let _friendsReqIncoming = []; // friend_requests_v4 docs where toUid == myUid
+let _friendsReqOutgoing = []; // friend_requests_v4 docs where fromUid == myUid
+let _myNotifications = [];    // notifications_v4 docs where toUid == myUid
+
+let _unsubs = [];
 let _saveTimer = null;
 let _presenceTimer = null;
 
-let currentUser = null;
-let currentAccount = null;
-let userSettings = defaultSettings('user');
+let currentUser = null;      // { uid, username, displayName }
+let currentAccount = null;   // accounts_v4 doc
+let userSettings = null;     // users_v4 doc
 let conversations = [];
 let activeConversationId = null;
 let currentFilter = 'all';
 let activeTab = 'chats';
 let activeSocialTab = 'friends';
-let viewingProfileUsername = null;
+let viewingProfileUid = null;
 let editingServerId = null;
 let selectedServerAvatarDataUrl = '';
-let draftServerParticipants = new Set();
-let pendingChatOptionUsername = null;
+let draftServerParticipants = new Set(); // UIDs
+let pendingChatOptionUid = null;
 let viewingServerProfileId = null;
 let joinCallBannerMode = 'join';
 
@@ -946,58 +976,55 @@ let callTimerInterval = null;
 let callStartedAt = 0;
 let activeCallConvId = null;
 
-/* ============ Firebase helpers ============ */
-async function loadAccountsFromFirestore() {
-  if (!firebaseReady) return;
-  try {
-    const snap = await getDocs(collection(db, COL_ACCOUNTS));
-    _accountsCache = snap.docs.map(d => d.data());
-  } catch(e) { console.warn('loadAccounts failed:', e); }
+function defaultUserDoc(uid) {
+  return {
+    uid,
+    theme: 'dark',
+    screenFont: "'Inter', system-ui, sans-serif",
+    chatFont: "'Inter', sans-serif",
+    visibility: { friends: true, followers: true, following: true },
+    friends: [],
+    following: [],
+    friendRequestsSent: [],
+    friendRequestsReceived: []
+  };
 }
-async function fetchUserDataFromFirestore(username) {
-  if (!firebaseReady) return _userDataCache[username.toLowerCase()] || null;
-  try {
-    const snap = await getDoc(doc(db, COL_USERDATA, username.toLowerCase()));
-    if (!snap.exists()) return null;
-    const data = snap.data();
-    _userDataCache[username.toLowerCase()] = data;
-    return data;
-  } catch(e) { return null; }
+
+function defaultAccountDoc(uid, username, displayName, passwordHash) {
+  return {
+    uid,
+    username,
+    usernameLower: username.toLowerCase(),
+    displayName: displayName || username,
+    avatarDataUrl: '',
+    bio: '',
+    passwordHash,
+    online: true,
+    lastSeen: Date.now(),
+    createdAt: Date.now(),
+    friendsCount: 0,
+    followingCount: 0,
+    followersCount: 0
+  };
 }
-async function fetchAccountFromFirestore(username) {
-  if (!firebaseReady) return findAccountCached(username);
-  try {
-    const snap = await getDoc(doc(db, COL_ACCOUNTS, username.toLowerCase()));
-    if (!snap.exists()) return null;
-    const acc = snap.data();
-    const idx = _accountsCache.findIndex(a => a.username.toLowerCase() === username.toLowerCase());
-    if (idx === -1) _accountsCache.push(acc); else _accountsCache[idx] = acc;
-    return acc;
-  } catch(e) { return null; }
+
+function findAccountByUid(uid) {
+  if (!uid) return null;
+  return _accountsCache[uid] || null;
 }
-async function writeUserDataToFirestore(username, blob) {
-  if (!firebaseReady) { _userDataCache[username.toLowerCase()] = blob; return; }
-  const payload = Object.assign({}, blob, { _writer: SESSION_ID, _updatedAt: Date.now() });
-  _userDataCache[username.toLowerCase()] = payload;
-  await setDoc(doc(db, COL_USERDATA, username.toLowerCase()), payload);
+function findAccountByUsername(username) {
+  const k = String(username || '').trim().toLowerCase();
+  if (!k) return null;
+  return _accountsList.find(a => (a.usernameLower || a.username.toLowerCase()) === k) || null;
 }
-async function updateAccountOnline(username, online) {
-  if (!firebaseReady || !username) return;
-  try {
-    await setDoc(doc(db, COL_ACCOUNTS, username.toLowerCase()), { online: !!online, lastSeen: Date.now() }, { merge: true });
-    const idx = _accountsCache.findIndex(a => a.username.toLowerCase() === username.toLowerCase());
-    if (idx >= 0) { _accountsCache[idx].online = !!online; _accountsCache[idx].lastSeen = Date.now(); }
-    renderOnlineStrip();
-  } catch(e){}
+
+function isFriendUid(uid) {
+  if (!uid || !userSettings) return false;
+  return (userSettings.friends || []).includes(uid);
 }
-function findAccountCached(u) {
-  const k = String(u || '').trim().toLowerCase();
-  return _accountsCache.find(a => a.username.toLowerCase() === k) || null;
-}
-const findAccount = findAccountCached;
 
 async function hashPassword(pw) {
-  const text = 'owlin:' + pw;
+  const text = 'owlin_v4:' + pw;
   if (window.crypto && window.crypto.subtle) {
     try {
       const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -1009,94 +1036,90 @@ async function hashPassword(pw) {
   return 'fnv' + (h >>> 0).toString(16);
 }
 
-function defaultSettings(username, displayName) {
-  return {
-    displayName: displayName || username,
-    bio: '',
-    avatarDataUrl: '',
-    publicPosts: true,
-    activityStatus: true,
-    visibility: { friends: true, followers: true, following: true },
-    theme: 'dark',
-    screenFont: "'Inter', system-ui, sans-serif",
-    chatFont: "'Inter', sans-serif",
-    following: [],
-    friends: [],
-    friendRequestsSent: [],
-    friendRequestsReceived: [],
-    notifications: []
-  };
+function generateUid() {
+  return 'u_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 9);
 }
-
-function readUserBlob(username) {
-  const key = String(username || '').toLowerCase();
-  const data = _userDataCache[key];
-  if (data) {
-    const merged = Object.assign(defaultSettings(username), data.settings || {});
-    if (!Array.isArray(merged.friends)) merged.friends = [];
-    if (!Array.isArray(merged.following)) merged.following = [];
-    if (!Array.isArray(merged.friendRequestsSent)) merged.friendRequestsSent = [];
-    if (!Array.isArray(merged.friendRequestsReceived)) merged.friendRequestsReceived = [];
-    if (!Array.isArray(merged.notifications)) merged.notifications = [];
-    return { settings: merged, conversations: Array.isArray(data.conversations) ? data.conversations : [] };
-  }
-  return { settings: defaultSettings(username), conversations: [] };
-}
-
-/* ============ Helpers ============ */
-function dmId(a, b) {
-  const arr = [String(a || '').toLowerCase(), String(b || '').toLowerCase()].sort();
+function dmId(uidA, uidB) {
+  const arr = [String(uidA || ''), String(uidB || '')].sort();
   return 'dm_' + arr.join('__');
 }
-function isFriendUsername(username) {
-  if (!username) return false;
-  const u = String(username).toLowerCase();
-  return (userSettings.friends || []).map(x => String(x).toLowerCase()).includes(u);
+
+/* ============ Avatar HTML with green stroke + unclipped green dot ============ */
+function avatarWithStatusHtml({ avatarDataUrl, name, sizeClass = 'w-12 h-12', textSize = 'text-[14px]', online = false, showDot = true, ringClass = 'ring-2 ring-emerald-500 ring-offset-2 ring-offset-white dark:ring-offset-black' }) {
+  const inner = avatarDataUrl
+    ? `<img src="${avatarDataUrl}" class="w-full h-full object-cover">`
+    : `<span class="${textSize} font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
+  return `<div class="relative shrink-0 ${sizeClass}">
+    <div class="w-full h-full rounded-full overflow-hidden flex items-center justify-center bg-black/10 dark:bg-white/15 ${online ? ringClass : ''}">
+      ${inner}
+    </div>
+    ${(showDot && online) ? `<span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-emerald-500 border-[2.5px] border-white dark:border-black z-10"></span>` : ''}
+  </div>`;
 }
 
+/* ============ Persist my own settings only ============ */
 function persistUserData() {
-  if (!currentUser) return;
-  const convsToSave = conversations.filter(c => !c.isServer).map(c => {
-    const cp = Object.assign({}, c);
-    delete cp.messages;
-    return cp;
-  });
-  _userDataCache[currentUser.username.toLowerCase()] = { settings: userSettings, conversations: convsToSave };
+  if (!currentUser || !userSettings) return;
+  const uid = currentUser.uid;
   clearTimeout(_saveTimer);
   _saveTimer = setTimeout(async () => {
-    if (!currentUser) return;
+    if (!currentUser || !userSettings || currentUser.uid !== uid) return;
     try {
-      await writeUserDataToFirestore(currentUser.username, { settings: userSettings, conversations: convsToSave });
-    } catch(e){ console.warn('Save failed:', e); }
-  }, 450);
+      if (firebaseReady) {
+        const ref = doc(db, COL_USERS, uid);
+        const payload = {
+          uid,
+          theme: userSettings.theme || 'dark',
+          screenFont: userSettings.screenFont || "'Inter', system-ui, sans-serif",
+          chatFont: userSettings.chatFont || "'Inter', sans-serif",
+          visibility: userSettings.visibility || { friends: true, followers: true, following: true },
+          friends: Array.isArray(userSettings.friends) ? userSettings.friends : [],
+          following: Array.isArray(userSettings.following) ? userSettings.following : [],
+          friendRequestsSent: Array.isArray(userSettings.friendRequestsSent) ? userSettings.friendRequestsSent : [],
+          friendRequestsReceived: Array.isArray(userSettings.friendRequestsReceived) ? userSettings.friendRequestsReceived : []
+        };
+        await setDoc(ref, payload, { merge: true });
+      }
+    } catch(e) { console.warn('Save user settings failed:', e); }
+  }, 350);
 }
 
-function getUserRelationships(targetUsername) {
-  const targetBlob = readUserBlob(targetUsername);
-  const following = (targetBlob.settings.following || []).filter(u => findAccount(u));
-  const friends = (targetBlob.settings.friends || []).filter(u => findAccount(u));
-  const followers = [];
-  _accountsCache.forEach(acc => {
-    if (acc.username.toLowerCase() === targetUsername.toLowerCase()) return;
-    const blob = readUserBlob(acc.username);
-    if ((blob.settings.following || []).map(u => u.toLowerCase()).includes(targetUsername.toLowerCase())) followers.push(acc.username);
-  });
-  return { followers, following, friends };
+async function persistPublicAccountPatch(patch) {
+  if (!currentAccount || !currentAccount.uid) return;
+  try {
+    Object.assign(currentAccount, patch);
+    if (currentUser) currentUser.displayName = currentAccount.displayName || currentUser.username;
+    if (_accountsCache[currentAccount.uid]) Object.assign(_accountsCache[currentAccount.uid], patch);
+    if (firebaseReady) {
+      await setDoc(doc(db, COL_ACCOUNTS, currentAccount.uid), patch, { merge: true });
+    }
+  } catch(e) { console.warn('persistPublicAccountPatch failed:', e); }
 }
 
-function pushNotification(targetUsername, notifObj) {
-  if (!targetUsername) return;
-  const blob = readUserBlob(targetUsername);
-  if (!Array.isArray(blob.settings.notifications)) blob.settings.notifications = [];
-  blob.settings.notifications.unshift(Object.assign({ id: Date.now().toString(36)+Math.random().toString(36).slice(2,5), timestamp: Date.now(), read: false }, notifObj));
-  if (blob.settings.notifications.length > 40) blob.settings.notifications = blob.settings.notifications.slice(0, 40);
-  writeUserDataToFirestore(targetUsername, { settings: blob.settings, conversations: blob.conversations }).catch(()=>{});
+function updateAccountOnline(uid, online) {
+  if (!firebaseReady || !uid) return;
+  setDoc(doc(db, COL_ACCOUNTS, uid), { online: !!online, lastSeen: Date.now() }, { merge: true }).catch(()=>{});
+}
+
+async function pushNotificationToUser(targetUid, notifObj) {
+  if (!firebaseReady || !targetUid || targetUid === currentUser?.uid) return;
+  try {
+    const id = 'n_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6);
+    await setDoc(doc(db, COL_NOTIFS, id), Object.assign({
+      id,
+      toUid: targetUid,
+      fromUid: currentUser.uid,
+      fromUsername: currentUser.username,
+      timestamp: Date.now(),
+      read: false
+    }, notifObj));
+  } catch(e) { console.warn('pushNotification failed:', e); }
 }
 
 /* ============ Chat option bar ============ */
-function showChatOption(username) {
-  if (!username) return;
-  pendingChatOptionUsername = username;
+function showChatOption(uid, username) {
+  if (!uid) return;
+  pendingChatOptionUid = uid;
   const bar = $('chatOptionBar'), txt = $('chatOptionText');
   if (txt) txt.textContent = `You and @${username} are now friends`;
   if (bar) bar.classList.remove('hidden');
@@ -1105,145 +1128,175 @@ function showChatOption(username) {
 }
 $('chatOptionGoBtn').addEventListener('click', async () => {
   $('chatOptionBar').classList.add('hidden');
-  if (pendingChatOptionUsername) await startDmWithFriend(pendingChatOptionUsername);
-  pendingChatOptionUsername = null;
+  if (pendingChatOptionUid) await startDmWithFriendUid(pendingChatOptionUid);
+  pendingChatOptionUid = null;
 });
 $('chatOptionDismissBtn').addEventListener('click', () => {
   $('chatOptionBar').classList.add('hidden');
-  pendingChatOptionUsername = null;
+  pendingChatOptionUid = null;
 });
 
-/* ============ Follow / Friend actions ============ */
-function toggleFollow(target) {
-  if (!currentUser || target.toLowerCase() === currentUser.username.toLowerCase()) return;
+/* ============ Follow / Friends actions (UID-based, isolated) ============ */
+async function toggleFollow(targetUid) {
+  if (!currentUser || !targetUid || targetUid === currentUser.uid) return;
+  const targetAcc = findAccountByUid(targetUid);
+  if (!targetAcc) return;
   if (!Array.isArray(userSettings.following)) userSettings.following = [];
-  const isFollowing = userSettings.following.map(u => u.toLowerCase()).includes(target.toLowerCase());
+  const isFollowing = userSettings.following.includes(targetUid);
+  const followDocId = `${currentUser.uid}__${targetUid}`;
   if (isFollowing) {
-    userSettings.following = userSettings.following.filter(u => u.toLowerCase() !== target.toLowerCase());
-    showToast(`Unfollowed @${target}`);
+    userSettings.following = userSettings.following.filter(u => u !== targetUid);
+    persistUserData();
+    if (firebaseReady) {
+      deleteDoc(doc(db, COL_FOLLOWS, followDocId)).catch(()=>{});
+      updateDoc(doc(db, COL_ACCOUNTS, targetUid), { followersCount: increment(-1) }).catch(()=>{});
+      updateDoc(doc(db, COL_ACCOUNTS, currentUser.uid), { followingCount: increment(-1) }).catch(()=>{});
+    }
+    showToast(`Unfollowed @${targetAcc.username}`);
   } else {
-    userSettings.following.push(target);
-    showToast(`Now following @${target}`);
-    pushNotification(target, { type: 'follow', from: currentUser.username, text: `@${currentUser.username} started following you` });
+    userSettings.following.push(targetUid);
+    persistUserData();
+    if (firebaseReady) {
+      setDoc(doc(db, COL_FOLLOWS, followDocId), { followerUid: currentUser.uid, targetUid, createdAt: Date.now() }).catch(()=>{});
+      updateDoc(doc(db, COL_ACCOUNTS, targetUid), { followersCount: increment(1) }).catch(()=>{});
+      updateDoc(doc(db, COL_ACCOUNTS, currentUser.uid), { followingCount: increment(1) }).catch(()=>{});
+    }
+    pushNotificationToUser(targetUid, { type: 'follow', text: `@${currentUser.username} started following you` });
+    showToast(`Now following @${targetAcc.username}`);
   }
-  persistUserData();
-  if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === target.toLowerCase()) renderProfileModal(viewingProfileUsername);
+  if (viewingProfileUid === targetUid) renderProfileModal(targetUid);
   if (activeTab === 'followers') renderExploreList();
   syncProfileSettingsUI();
 }
 window.toggleFollow = toggleFollow;
 
-async function sendFriendRequest(targetUsername) {
-  if (!currentUser) return;
-  const target = String(targetUsername || '').trim();
-  if (!target || target.toLowerCase() === currentUser.username.toLowerCase()) return;
-  try { await fetchUserDataFromFirestore(target); } catch(e){}
-  const targetAcc = findAccount(target);
+async function sendFriendRequest(targetUid) {
+  if (!currentUser || !targetUid || targetUid === currentUser.uid) return;
+  const targetAcc = findAccountByUid(targetUid);
   if (!targetAcc) { showToast('Account not found'); return; }
-  if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
+  if (isFriendUid(targetUid)) { showToast(`Already friends with @${targetAcc.username}`); return; }
+  const existingOut = _friendsReqOutgoing.find(r => r.toUid === targetUid && r.status === 'pending');
+  if (existingOut) { showToast('Friend request already pending'); return; }
+  const existingIn = _friendsReqIncoming.find(r => r.fromUid === targetUid && r.status === 'pending');
+  if (existingIn) { await acceptFriendRequest(targetUid); return; }
+
   if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
-  if (!Array.isArray(userSettings.friendRequestsReceived)) userSettings.friendRequestsReceived = [];
-  const tLow = target.toLowerCase();
-  if (userSettings.friends.map(u => u.toLowerCase()).includes(tLow)) { showToast(`Already friends with @${targetAcc.username}`); return; }
-  const theirBlob = readUserBlob(target);
-  const theirSent = (theirBlob.settings.friendRequestsSent || []).map(u => u.toLowerCase());
-  if (theirSent.includes(currentUser.username.toLowerCase())) { await acceptFriendRequest(target); return; }
-  if (userSettings.friendRequestsSent.map(u => u.toLowerCase()).includes(tLow)) { showToast('Friend request already pending'); return; }
-  userSettings.friendRequestsSent.push(targetAcc.username);
-  if (!Array.isArray(theirBlob.settings.friendRequestsReceived)) theirBlob.settings.friendRequestsReceived = [];
-  if (!theirBlob.settings.friendRequestsReceived.map(u => u.toLowerCase()).includes(currentUser.username.toLowerCase())) theirBlob.settings.friendRequestsReceived.push(currentUser.username);
+  if (!userSettings.friendRequestsSent.includes(targetUid)) userSettings.friendRequestsSent.push(targetUid);
   persistUserData();
-  try { await writeUserDataToFirestore(targetAcc.username, { settings: theirBlob.settings, conversations: theirBlob.conversations }); } catch(e){}
-  pushNotification(targetAcc.username, { type: 'friend_request', from: currentUser.username, text: `@${currentUser.username} sent you a friend request` });
+
+  if (firebaseReady) {
+    const reqId = `${currentUser.uid}__${targetUid}`;
+    await setDoc(doc(db, COL_FRIEND_REQ, reqId), {
+      id: reqId,
+      fromUid: currentUser.uid,
+      fromUsername: currentUser.username,
+      fromDisplayName: currentAccount?.displayName || currentUser.username,
+      fromAvatar: currentAccount?.avatarDataUrl || '',
+      toUid: targetUid,
+      toUsername: targetAcc.username,
+      status: 'pending',
+      createdAt: Date.now()
+    });
+  }
+  pushNotificationToUser(targetUid, { type: 'friend_request', text: `@${currentUser.username} sent you a friend request` });
   showToast(`Friend request sent to @${targetAcc.username}`);
-  if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === tLow) renderProfileModal(viewingProfileUsername);
+  if (viewingProfileUid === targetUid) renderProfileModal(targetUid);
   syncProfileSettingsUI();
   if (activeTab === 'followers') renderExploreList();
 }
 window.sendFriendRequest = sendFriendRequest;
 
-async function cancelFriendRequest(targetUsername) {
-  if (!currentUser) return;
-  const target = String(targetUsername || '').trim(); if (!target) return;
-  const targetAcc = findAccount(target); if (!targetAcc) return;
-  userSettings.friendRequestsSent = (userSettings.friendRequestsSent || []).filter(u => u.toLowerCase() !== target.toLowerCase());
-  const theirBlob = readUserBlob(target);
-  theirBlob.settings.friendRequestsReceived = (theirBlob.settings.friendRequestsReceived || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
+async function cancelFriendRequest(targetUid) {
+  if (!currentUser || !targetUid) return;
+  const targetAcc = findAccountByUid(targetUid);
+  userSettings.friendRequestsSent = (userSettings.friendRequestsSent || []).filter(u => u !== targetUid);
   persistUserData();
-  try { await writeUserDataToFirestore(targetAcc.username, { settings: theirBlob.settings, conversations: theirBlob.conversations }); } catch(e){}
-  showToast(`Request to @${targetAcc.username} cancelled`);
-  if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === target.toLowerCase()) renderProfileModal(viewingProfileUsername);
+  if (firebaseReady) {
+    const reqId = `${currentUser.uid}__${targetUid}`;
+    await deleteDoc(doc(db, COL_FRIEND_REQ, reqId)).catch(()=>{});
+  }
+  showToast(`Request to @${targetAcc?.username || 'user'} cancelled`);
+  if (viewingProfileUid === targetUid) renderProfileModal(targetUid);
   syncProfileSettingsUI();
   if (activeTab === 'followers') renderExploreList();
 }
 
-async function acceptFriendRequest(fromUsername) {
-  if (!currentUser) return;
-  const from = String(fromUsername || '').trim(); if (!from) return;
-  const fromAcc = findAccount(from); if (!fromAcc) { showToast('Account not found'); return; }
+async function acceptFriendRequest(fromUid) {
+  if (!currentUser || !fromUid) return;
+  const fromAcc = findAccountByUid(fromUid);
+  if (!fromAcc) { showToast('Account not found'); return; }
+
   if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
-  if (!userSettings.friends.map(u => u.toLowerCase()).includes(from.toLowerCase())) userSettings.friends.push(fromAcc.username);
-  userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || []).filter(u => u.toLowerCase() !== from.toLowerCase());
-  const theirBlob = readUserBlob(from);
-  if (!Array.isArray(theirBlob.settings.friends)) theirBlob.settings.friends = [];
-  if (!theirBlob.settings.friends.map(u => u.toLowerCase()).includes(currentUser.username.toLowerCase())) theirBlob.settings.friends.push(currentUser.username);
-  theirBlob.settings.friendRequestsSent = (theirBlob.settings.friendRequestsSent || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
+  if (!userSettings.friends.includes(fromUid)) userSettings.friends.push(fromUid);
+  userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || []).filter(u => u !== fromUid);
+  userSettings.friendRequestsSent = (userSettings.friendRequestsSent || []).filter(u => u !== fromUid);
   persistUserData();
-  try { await writeUserDataToFirestore(fromAcc.username, { settings: theirBlob.settings, conversations: theirBlob.conversations }); } catch(e){}
-  pushNotification(fromAcc.username, { type: 'friend_accepted', from: currentUser.username, text: `@${currentUser.username} accepted your friend request` });
+
+  if (firebaseReady) {
+    const reqId = `${fromUid}__${currentUser.uid}`;
+    await setDoc(doc(db, COL_FRIEND_REQ, reqId), {
+      id: reqId,
+      fromUid,
+      toUid: currentUser.uid,
+      status: 'accepted',
+      updatedAt: Date.now()
+    }, { merge: true }).catch(()=>{});
+
+    // Atomically add each other as friends without overwriting other fields
+    await updateDoc(doc(db, COL_USERS, currentUser.uid), {
+      friends: arrayUnion(fromUid),
+      friendRequestsReceived: arrayRemove(fromUid),
+      friendRequestsSent: arrayRemove(fromUid)
+    }).catch(()=>{});
+    await updateDoc(doc(db, COL_USERS, fromUid), {
+      friends: arrayUnion(currentUser.uid),
+      friendRequestsSent: arrayRemove(currentUser.uid),
+      friendRequestsReceived: arrayRemove(currentUser.uid)
+    }).catch(()=>{});
+    await updateDoc(doc(db, COL_ACCOUNTS, currentUser.uid), { friendsCount: increment(1) }).catch(()=>{});
+    await updateDoc(doc(db, COL_ACCOUNTS, fromUid), { friendsCount: increment(1) }).catch(()=>{});
+  }
+
+  pushNotificationToUser(fromUid, { type: 'friend_accepted', text: `@${currentUser.username} accepted your friend request` });
   showToast(`Now friends with @${fromAcc.username}`);
-  showChatOption(fromAcc.username);
-  if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === from.toLowerCase()) renderProfileModal(viewingProfileUsername);
+  showChatOption(fromUid, fromAcc.username);
+  if (viewingProfileUid === fromUid) renderProfileModal(fromUid);
   syncProfileSettingsUI();
   if (activeTab === 'followers') renderExploreList();
 }
 window.acceptFriendRequest = acceptFriendRequest;
 
-async function declineFriendRequest(fromUsername) {
-  if (!currentUser) return;
-  const from = String(fromUsername || '').trim(); if (!from) return;
-  const fromAcc = findAccount(from);
-  userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || []).filter(u => u.toLowerCase() !== from.toLowerCase());
-  if (fromAcc) {
-    const theirBlob = readUserBlob(from);
-    theirBlob.settings.friendRequestsSent = (theirBlob.settings.friendRequestsSent || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
-    try { await writeUserDataToFirestore(fromAcc.username, { settings: theirBlob.settings, conversations: theirBlob.conversations }); } catch(e){}
-  }
+async function declineFriendRequest(fromUid) {
+  if (!currentUser || !fromUid) return;
+  userSettings.friendRequestsReceived = (userSettings.friendRequestsReceived || []).filter(u => u !== fromUid);
   persistUserData();
+  if (firebaseReady) {
+    const reqId = `${fromUid}__${currentUser.uid}`;
+    await deleteDoc(doc(db, COL_FRIEND_REQ, reqId)).catch(()=>{});
+  }
   showToast('Friend request rejected');
   syncProfileSettingsUI();
   if (activeTab === 'followers') renderExploreList();
 }
 window.declineFriendRequest = declineFriendRequest;
 
-async function removeFriend(targetUsername) {
-  if (!currentUser) return;
-  const target = String(targetUsername || '').trim(); if (!target) return;
-  const targetAcc = findAccount(target); if (!targetAcc) return;
-  userSettings.friends = (userSettings.friends || []).filter(u => u.toLowerCase() !== target.toLowerCase());
-  const theirBlob = readUserBlob(target);
-  theirBlob.settings.friends = (theirBlob.settings.friends || []).filter(u => u.toLowerCase() !== currentUser.username.toLowerCase());
+async function removeFriend(targetUid) {
+  if (!currentUser || !targetUid) return;
+  const targetAcc = findAccountByUid(targetUid);
+  userSettings.friends = (userSettings.friends || []).filter(u => u !== targetUid);
   persistUserData();
-  try { await writeUserDataToFirestore(targetAcc.username, { settings: theirBlob.settings, conversations: theirBlob.conversations }); } catch(e){}
-  showToast(`Removed @${targetAcc.username}`);
-  if (viewingProfileUsername && viewingProfileUsername.toLowerCase() === target.toLowerCase()) renderProfileModal(viewingProfileUsername);
+  if (firebaseReady) {
+    await updateDoc(doc(db, COL_USERS, currentUser.uid), { friends: arrayRemove(targetUid) }).catch(()=>{});
+    await updateDoc(doc(db, COL_USERS, targetUid), { friends: arrayRemove(currentUser.uid) }).catch(()=>{});
+    await updateDoc(doc(db, COL_ACCOUNTS, currentUser.uid), { friendsCount: increment(-1) }).catch(()=>{});
+    await updateDoc(doc(db, COL_ACCOUNTS, targetUid), { friendsCount: increment(-1) }).catch(()=>{});
+  }
+  showToast(`Removed @${targetAcc?.username || 'friend'}`);
+  if (viewingProfileUid === targetUid) renderProfileModal(targetUid);
   syncProfileSettingsUI();
   if (activeTab === 'followers') renderExploreList();
 }
 window.removeFriend = removeFriend;
-
-async function toggleFriend(targetUsername) {
-  if (!currentUser) return;
-  const target = String(targetUsername || '').trim();
-  if (!target || target.toLowerCase() === currentUser.username.toLowerCase()) return;
-  if (isFriendUsername(target)) { await removeFriend(target); return; }
-  const received = (userSettings.friendRequestsReceived || []).map(u => u.toLowerCase());
-  if (received.includes(target.toLowerCase())) { await acceptFriendRequest(target); return; }
-  const sent = (userSettings.friendRequestsSent || []).map(u => u.toLowerCase());
-  if (sent.includes(target.toLowerCase())) { await cancelFriendRequest(target); return; }
-  await sendFriendRequest(target);
-}
-window.toggleFriend = toggleFriend;
 
 /* ============ DOM refs ============ */
 const authScreen = $('authScreen');
@@ -1282,13 +1335,13 @@ function fontCardHtml(font, selected, kind) {
 }
 function renderFontLists() {
   const sEl = $('screenFontList'), cEl = $('chatFontList');
-  if (!sEl || !cEl) return;
+  if (!sEl || !cEl || !userSettings) return;
   sEl.innerHTML = SCREEN_FONTS.map(f => fontCardHtml(f, userSettings.screenFont, 'screen')).join('');
   cEl.innerHTML = CHAT_FONTS.map(f => fontCardHtml(f, userSettings.chatFont, 'chat')).join('');
 }
 document.addEventListener('click', (e) => {
   const card = e.target.closest('[data-font-kind]');
-  if (!card) return;
+  if (!card || !userSettings) return;
   const kind = card.getAttribute('data-font-kind');
   const val = card.getAttribute('data-font-value');
   if (kind === 'screen') userSettings.screenFont = val;
@@ -1299,15 +1352,16 @@ document.addEventListener('click', (e) => {
   showToast('Font updated');
 });
 
-/* ============ Header + profile button ============ */
+/* ============ Header (my pfp + tab name) + chat my profile btn ============ */
 function renderLogoHeader() {
   const avatar = $('logoAvatar'), label = $('logoLabel');
   if (!avatar || !label) return;
-  const name = userSettings.displayName || (currentUser && currentUser.username) || '?';
-  if (userSettings.avatarDataUrl) {
-    avatar.innerHTML = `<img src="${userSettings.avatarDataUrl}" class="w-full h-full object-cover">`;
+  const myName = currentAccount?.displayName || currentUser?.username || '?';
+  const myAvatar = currentAccount?.avatarDataUrl || '';
+  if (myAvatar) {
+    avatar.innerHTML = `<img src="${myAvatar}" class="w-full h-full object-cover">`;
   } else {
-    avatar.innerHTML = `<span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
+    avatar.innerHTML = `<span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(myName)}</span>`;
   }
   const labels = { chats: 'Chat', communities: 'Community', followers: 'Friends', calls: 'Calls' };
   label.textContent = labels[activeTab] || 'Chat';
@@ -1315,21 +1369,22 @@ function renderLogoHeader() {
 function renderChatMyProfileBtn() {
   const btn = $('chatMyProfileBtn');
   if (!btn) return;
-  const name = userSettings.displayName || (currentUser && currentUser.username) || '?';
-  if (userSettings.avatarDataUrl) {
-    btn.innerHTML = `<img src="${userSettings.avatarDataUrl}" class="w-full h-full object-cover">`;
+  const myName = currentAccount?.displayName || currentUser?.username || '?';
+  const myAvatar = currentAccount?.avatarDataUrl || '';
+  if (myAvatar) {
+    btn.innerHTML = `<img src="${myAvatar}" class="w-full h-full object-cover">`;
   } else {
-    btn.innerHTML = `<span class="text-[11px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
+    btn.innerHTML = `<span class="text-[11px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(myName)}</span>`;
   }
 }
 
-/* ============ Apply settings ============ */
 function applyUserSettings() {
-  const isDark = (userSettings.theme || 'dark') === 'dark';
+  const theme = userSettings?.theme || 'dark';
+  const isDark = theme === 'dark';
   document.documentElement.classList.toggle('dark', isDark);
   syncThemeIcon();
-  const screenFont = userSettings.screenFont || "'Inter', system-ui, sans-serif";
-  const chatFont = userSettings.chatFont || "'Inter', sans-serif";
+  const screenFont = userSettings?.screenFont || "'Inter', system-ui, sans-serif";
+  const chatFont = userSettings?.chatFont || "'Inter', sans-serif";
   document.documentElement.style.setProperty('--screen-font', screenFont);
   document.documentElement.style.setProperty('--chat-font', chatFont);
   document.body.style.fontFamily = screenFont;
@@ -1338,12 +1393,12 @@ function applyUserSettings() {
   renderFontLists();
 }
 
-/* ============ Theme toggle ============ */
 $('themeToggleBtn').addEventListener('click', () => {
+  if (!userSettings) return;
   const isDark = document.documentElement.classList.toggle('dark');
   userSettings.theme = isDark ? 'dark' : 'light';
   syncThemeIcon(); applyUserSettings(); syncProfileSettingsUI();
-  if (currentUser) persistUserData();
+  persistUserData();
 });
 
 /* ============ Auth mode ============ */
@@ -1362,13 +1417,17 @@ authTabSignup.addEventListener('click', () => setAuthMode('signup'));
 
 /* ============ Added accounts ============ */
 function getAddedAccounts() { try { return JSON.parse(localStorage.getItem(ADDED_ACCOUNTS_KEY) || '[]'); } catch(e){ return []; } }
-function addAddedAccount(u) {
+function addAddedAccount(uid) {
   const arr = getAddedAccounts();
-  if (!arr.some(x => x.toLowerCase() === u.toLowerCase())) { arr.push(u); try { localStorage.setItem(ADDED_ACCOUNTS_KEY, JSON.stringify(arr)); } catch(e){} }
+  if (!arr.includes(uid)) { arr.push(uid); try { localStorage.setItem(ADDED_ACCOUNTS_KEY, JSON.stringify(arr)); } catch(e){} }
+}
+function removeAddedAccount(uid) {
+  const arr = getAddedAccounts().filter(x => x !== uid);
+  try { localStorage.setItem(ADDED_ACCOUNTS_KEY, JSON.stringify(arr)); } catch(e){}
 }
 
 function showAuthScreen(msg) {
-  currentUser = null; currentAccount = null;
+  currentUser = null; currentAccount = null; userSettings = null;
   authScreen.classList.remove('hidden');
   [mainScreen, chatRoomScreen, searchScreen, serverScreen, settingsScreen, settingsSubScreen, profileModal, serverProfileModal, callOverlay].forEach(el => el && el.classList.add('hidden'));
   setAuthMode('signin');
@@ -1377,7 +1436,7 @@ function showAuthScreen(msg) {
   authScreen.classList.add('screen-enter');
 }
 
-/* ============ Signup / Signin ============ */
+/* ============ Signup / Signin (v4, unique UID, reusable username after delete) ============ */
 signupForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const displayName = $('signupDisplayName').value.trim();
@@ -1394,17 +1453,27 @@ signupForm.addEventListener('submit', async (e) => {
   try {
     if (!firebaseReady) { fail('Not connected to Firebase'); return; }
     const usernameLower = username.toLowerCase();
-    const existing = await getDoc(doc(db, COL_ACCOUNTS, usernameLower));
-    if (existing.exists()) { fail('That username is already taken'); return; }
+
+    // Check username doc + accounts collection
+    const nameSnap = await getDoc(doc(db, COL_USERNAMES, usernameLower));
+    if (nameSnap.exists()) { fail('That username is already taken'); return; }
+    const qSnap = await getDocs(query(collection(db, COL_ACCOUNTS), where('usernameLower', '==', usernameLower), limit(1)));
+    if (!qSnap.empty) { fail('That username is already taken'); return; }
+
+    const uid = generateUid();
     const passwordHash = await hashPassword(password);
-    const accountDoc = { username, displayName, passwordHash, createdAt: Date.now(), online: true, lastSeen: Date.now() };
-    await setDoc(doc(db, COL_ACCOUNTS, usernameLower), accountDoc);
-    const initialBlob = { settings: defaultSettings(username, displayName), conversations: [], _writer: SESSION_ID, _updatedAt: Date.now() };
-    await setDoc(doc(db, COL_USERDATA, usernameLower), initialBlob);
-    _accountsCache.push(accountDoc);
-    _userDataCache[usernameLower] = initialBlob;
+    const accountDoc = defaultAccountDoc(uid, username, displayName, passwordHash);
+    const userDoc = defaultUserDoc(uid);
+
+    await setDoc(doc(db, COL_USERNAMES, usernameLower), { uid, username });
+    await setDoc(doc(db, COL_ACCOUNTS, uid), accountDoc);
+    await setDoc(doc(db, COL_USERS, uid), userDoc);
+
+    _accountsCache[uid] = accountDoc;
+    _accountsList.push(accountDoc);
+
     signupForm.reset();
-    await signInUser(accountDoc);
+    await signInWithUid(uid);
     showToast('Account created — welcome to Owlin!');
   } catch (err) {
     console.error(err);
@@ -1426,12 +1495,22 @@ signinForm.addEventListener('submit', async (e) => {
   if (submitBtn) { submitBtn.disabled = true; submitBtn.textContent = 'Signing in…'; }
   try {
     if (!firebaseReady) { fail('Not connected to Firebase'); return; }
-    const acc = await fetchAccountFromFirestore(username);
-    if (!acc) { fail('No account found with that username'); return; }
+    const usernameLower = username.toLowerCase();
+    let uid = null;
+    const nameSnap = await getDoc(doc(db, COL_USERNAMES, usernameLower));
+    if (nameSnap.exists()) uid = nameSnap.data().uid;
+    if (!uid) {
+      const qSnap = await getDocs(query(collection(db, COL_ACCOUNTS), where('usernameLower', '==', usernameLower), limit(1)));
+      if (!qSnap.empty) uid = qSnap.docs[0].id;
+    }
+    if (!uid) { fail('No account found with that username'); return; }
+    const accSnap = await getDoc(doc(db, COL_ACCOUNTS, uid));
+    if (!accSnap.exists()) { fail('No account found with that username'); return; }
+    const acc = accSnap.data();
     const h = await hashPassword(password);
     if (h !== acc.passwordHash) { fail('Incorrect password'); return; }
     $('signinPassword').value = '';
-    await signInUser(acc);
+    await signInWithUid(uid);
     showToast(`Welcome back, ${acc.displayName || acc.username}`);
   } catch (err) {
     console.error(err);
@@ -1441,291 +1520,234 @@ signinForm.addEventListener('submit', async (e) => {
   }
 });
 
+/* ============ Cleanup / Unsubscribe ============ */
+function cleanupListeners() {
+  _unsubs.forEach(u => { try { u(); } catch(e){} });
+  _unsubs = [];
+  sharedConvUnsubs.forEach(u => { try { u(); } catch(e){} });
+  sharedConvUnsubs.clear();
+  Object.keys(convMessages).forEach(k => delete convMessages[k]);
+  seenMsgIds.clear();
+  clearInterval(_presenceTimer);
+  _presenceTimer = null;
+}
+
 /* ============ Sign in flow ============ */
-async function signInUser(account) {
-  currentUser = { username: account.username, displayName: account.displayName || account.username };
-  currentAccount = account;
-  localStorage.setItem(SESSION_KEY, account.username);
-  addAddedAccount(account.username);
-  await updateAccountOnline(account.username, true);
-  try { const blob = await fetchUserDataFromFirestore(account.username); if (blob) _userDataCache[account.username.toLowerCase()] = blob; } catch(e){}
-  try { await loadAccountsFromFirestore(); } catch(e){}
-  const userBlob = readUserBlob(account.username);
-  userSettings = userBlob.settings;
-  if (!userSettings.displayName) userSettings.displayName = account.displayName || account.username;
-  conversations = (userBlob.conversations || []).filter(c => c && !c.isServer);
-  conversations.forEach(c => {
-    if (c.call && (!c.call.by || !Array.isArray(c.call.participants))) c.call = null;
-  });
+async function signInWithUid(uid) {
+  if (!firebaseReady) return;
+  cleanupListeners();
+
+  localStorage.setItem(SESSION_KEY, uid);
+  addAddedAccount(uid);
+
+  const accSnap = await getDoc(doc(db, COL_ACCOUNTS, uid));
+  if (!accSnap.exists()) { showAuthScreen('Account not found'); return; }
+  const acc = accSnap.data();
+  currentAccount = acc;
+  currentUser = { uid, username: acc.username, displayName: acc.displayName || acc.username };
+
+  // Fetch/create my users_v4 doc
+  const uSnap = await getDoc(doc(db, COL_USERS, uid));
+  if (uSnap.exists()) {
+    userSettings = Object.assign(defaultUserDoc(uid), uSnap.data());
+  } else {
+    userSettings = defaultUserDoc(uid);
+    await setDoc(doc(db, COL_USERS, uid), userSettings);
+  }
+  if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
+  if (!Array.isArray(userSettings.following)) userSettings.following = [];
+  if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
+  if (!Array.isArray(userSettings.friendRequestsReceived)) userSettings.friendRequestsReceived = [];
+
+  updateAccountOnline(uid, true);
+
+  _accountsCache = { [uid]: acc };
+  _accountsList = [acc];
+  conversations = [];
   activeConversationId = null;
   currentFilter = 'all';
+  _friendsReqIncoming = [];
+  _friendsReqOutgoing = [];
+  _myNotifications = [];
+
   applyUserSettings();
   syncProfileSettingsUI();
   renderConversationList();
   renderServersFloating();
   renderOnlineStrip();
-  syncConversationSubscriptions();
-  startSharedConversationListener();
-  startAccountsRealtime();
-  switchTab('chats');
-  authScreen.classList.add('hidden');
-  mainScreen.classList.remove('hidden');
-  mainScreen.classList.add('screen-enter');
-  attachRealtimeSync();
-  clearInterval(_presenceTimer);
-  _presenceTimer = setInterval(() => {
-    if (currentUser && document.visibilityState === 'visible') updateAccountOnline(currentUser.username, true);
-  }, 25000);
-}
+  renderNotifications();
 
-/* ============ Realtime listeners ============ */
-function startAccountsRealtime() {
-  if (!firebaseReady) return;
-  if (_accountsUnsub) { try { _accountsUnsub(); } catch(e){} }
-  _accountsUnsub = onSnapshot(collection(db, COL_ACCOUNTS), (snap) => {
-    _accountsCache = snap.docs.map(d => d.data());
+  // 1) Listen to all accounts (public profiles/online)
+  _unsubs.push(onSnapshot(collection(db, COL_ACCOUNTS), (snap) => {
+    const map = {};
+    const arr = [];
+    snap.forEach(d => {
+      const a = d.data();
+      if (a && a.uid) { map[a.uid] = a; arr.push(a); }
+      else if (a) { a.uid = d.id; map[d.id] = a; arr.push(a); }
+    });
+    _accountsCache = map;
+    _accountsList = arr;
+    if (currentAccount && _accountsCache[currentAccount.uid]) {
+      currentAccount = _accountsCache[currentAccount.uid];
+    }
     renderOnlineStrip();
     if (activeTab === 'followers') renderExploreList();
     renderConversationList();
-  }, (err) => console.warn('accounts listener:', err));
-}
+    if (activeConversationId) {
+      updateChatHeader();
+      renderMessages();
+    }
+  }, (err) => console.warn('accounts listener:', err)));
 
-function startSharedConversationListener() {
-  if (!currentUser || !firebaseReady) return;
-  if (_sharedConvUnsub) return;
-  const myKey = currentUser.username.toLowerCase();
-  try {
-    const q = query(collection(db, COL_CONV), where('participants', 'array-contains', myKey));
-    _sharedConvUnsub = onSnapshot(q, (snap) => {
-      let anyChange = false;
-      const seenIds = new Set();
-      snap.forEach(d => {
-        const data = d.data() || {};
-        const convId = d.id;
-        if (String(convId).startsWith('server_')) return;
-        seenIds.add(convId);
-        const msgs = Array.isArray(data.messages) ? data.messages : [];
-        const existing = conversations.find(c => c.id === convId);
-        if (existing) {
-          convMessages[convId] = msgs;
-          if (data.lastActivity) existing.lastActivity = data.lastActivity;
-          if (data.name) existing.name = data.name;
-          if (data.avatarDataUrl !== undefined) existing.avatarDataUrl = data.avatarDataUrl;
-          if (data.icon) existing.icon = data.icon;
-          if (data.iconColor) existing.iconColor = data.iconColor;
-          if (Array.isArray(data.participants)) existing.participants = data.participants;
-          if (data.pinnedMessageId !== undefined) existing.pinnedMessageId = data.pinnedMessageId;
-          if (data.call !== undefined) {
-            if (data.call && data.call.by && Array.isArray(data.call.participants)) existing.call = data.call;
-            else existing.call = null;
-          }
-          if (data.banned) existing.banned = data.banned;
-          if (data.timeouts) existing.timeouts = data.timeouts;
-          if (data.joinRequests) existing.joinRequests = data.joinRequests;
-          if (msgs.length) existing.timeLabel = formatTime(msgs[msgs.length - 1].timestamp);
-          anyChange = true;
-        } else {
-          const participants = Array.isArray(data.participants) ? data.participants : [];
-          const isGroup = !!data.isGroup || data.type === 'server' || participants.length > 2 || String(convId).startsWith('group_') || String(convId).startsWith('srv_');
-          const peerKey = !isGroup ? participants.find(p => p && p !== myKey) : '';
-          const peerAcc = peerKey ? findAccount(peerKey) : null;
-          if (!isGroup && peerAcc && !isFriendUsername(peerAcc.username)) return;
-          conversations.push({
-            id: convId,
-            isGroup,
-            isServer: data.type === 'server' || String(convId).startsWith('srv_'),
-            name: data.name || (isGroup ? 'Group Chat' : ''),
-            avatarDataUrl: data.avatarDataUrl || '',
-            icon: data.icon || 'chat',
-            iconColor: data.iconColor || '#007aff',
-            owner: data.owner || '',
-            peerUsername: peerAcc ? peerAcc.username : (peerKey || ''),
-            peerDisplayName: peerAcc ? (peerAcc.displayName || peerAcc.username) : (peerKey || (isGroup ? (data.name || 'Group') : 'Unknown')),
-            messages: [],
-            unreadCount: 0,
-            lastActivity: data.lastActivity || Date.now(),
-            timeLabel: msgs.length ? formatTime(msgs[msgs.length - 1].timestamp) : '',
-            pinned: false,
-            participants,
-            banned: data.banned || [],
-            timeouts: data.timeouts || {},
-            joinRequests: data.joinRequests || [],
-            call: (data.call && data.call.by && Array.isArray(data.call.participants)) ? data.call : null
-          });
-          convMessages[convId] = msgs;
-          anyChange = true;
-        }
-      });
-      // Reconcile: remove servers that are no longer in the snapshot (i.e., I'm no longer a participant)
-      if (!snap.metadata.fromCache) {
-        const toRemove = conversations.filter(c => {
-          if (!c.isServer) return false;
-          if (seenIds.has(c.id)) return false;
-          if (c._justCreated && Date.now() - c._justCreated < 15000) return false;
-          return true;
-        });
-        toRemove.forEach(c => {
-          conversations = conversations.filter(x => x.id !== c.id);
-          delete convMessages[c.id];
-          const unsub = sharedConvUnsubs.get(c.id);
-          if (unsub) { try { unsub(); } catch(e){} sharedConvUnsubs.delete(c.id); }
-          anyChange = true;
-        });
-      }
-      if (anyChange) { syncConversationSubscriptions(); persistUserData(); }
-      renderConversationList();
-      renderServersFloating();
-      if (activeConversationId) renderMessages();
-    }, (err) => console.warn('Shared conv listener:', err));
-  } catch(e){ console.warn(e); }
-}
-
-function attachRealtimeSync() {
-  if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
-  if (!currentUser || !firebaseReady) return;
-  const key = currentUser.username.toLowerCase();
-  _currentUserUnsub = onSnapshot(doc(db, COL_USERDATA, key), (snap) => {
-    if (!snap.exists()) return;
+  // 2) Listen to my own users_v4 doc (settings/friends isolated)
+  _unsubs.push(onSnapshot(doc(db, COL_USERS, uid), (snap) => {
+    if (!snap.exists() || !currentUser || currentUser.uid !== uid) return;
     const data = snap.data();
-    if (data._writer === SESSION_ID) return;
-    const prevFriends = (userSettings.friends || []).map(u => String(u).toLowerCase());
-    _userDataCache[key] = data;
-    userSettings = Object.assign(defaultSettings(currentUser.username), data.settings || {});
+    const prevFriends = [...(userSettings.friends || [])];
+    userSettings = Object.assign(defaultUserDoc(uid), data);
     if (!Array.isArray(userSettings.friends)) userSettings.friends = [];
     if (!Array.isArray(userSettings.following)) userSettings.following = [];
-    if (!Array.isArray(userSettings.notifications)) userSettings.notifications = [];
-    const newFriends = userSettings.friends.filter(u => !prevFriends.includes(String(u).toLowerCase()));
-    if (newFriends.length > 0) showChatOption(newFriends[0]);
-    conversations = (data.conversations || []).filter(c => c && !c.isServer);
-    conversations.forEach(c => {
-      if (c.call && (!c.call.by || !Array.isArray(c.call.participants))) c.call = null;
+    if (!Array.isArray(userSettings.friendRequestsSent)) userSettings.friendRequestsSent = [];
+    if (!Array.isArray(userSettings.friendRequestsReceived)) userSettings.friendRequestsReceived = [];
+    const newFriends = userSettings.friends.filter(f => !prevFriends.includes(f));
+    newFriends.forEach(f => {
+      const acc = findAccountByUid(f);
+      if (acc) showChatOption(f, acc.username);
     });
     applyUserSettings();
     syncProfileSettingsUI();
-    syncConversationSubscriptions();
+    renderExploreList();
     renderConversationList();
-    renderServersFloating();
+  }, (err) => console.warn('my user listener:', err)));
+
+  // 3) Friend requests incoming & outgoing
+  _unsubs.push(onSnapshot(query(collection(db, COL_FRIEND_REQ), where('toUid', '==', uid)), (snap) => {
+    _friendsReqIncoming = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === 'pending');
+    const incomingUids = _friendsReqIncoming.map(r => r.fromUid);
+    userSettings.friendRequestsReceived = incomingUids;
+    persistUserData();
+    syncProfileSettingsUI();
+    if (activeTab === 'followers' && activeSocialTab === 'requests') renderExploreList();
+  }, (err) => console.warn('incoming reqs:', err)));
+
+  _unsubs.push(onSnapshot(query(collection(db, COL_FRIEND_REQ), where('fromUid', '==', uid)), (snap) => {
+    _friendsReqOutgoing = snap.docs.map(d => ({ id: d.id, ...d.data() })).filter(r => r.status === 'pending');
+    const outgoingUids = _friendsReqOutgoing.map(r => r.toUid);
+    userSettings.friendRequestsSent = outgoingUids;
+    persistUserData();
+    syncProfileSettingsUI();
+    if (activeTab === 'followers' && activeSocialTab === 'find') renderExploreList();
+  }, (err) => console.warn('outgoing reqs:', err)));
+
+  // 4) My notifications
+  _unsubs.push(onSnapshot(query(collection(db, COL_NOTIFS), where('toUid', '==', uid)), (snap) => {
+    _myNotifications = snap.docs.map(d => d.data()).sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0)).slice(0, 40);
     renderNotifications();
-    if (activeConversationId) renderMessages();
-  }, (err) => console.warn('Realtime sync error:', err));
-}
+  }, (err) => console.warn('notifs:', err)));
 
-function unsubscribeAllConversations() {
-  sharedConvUnsubs.forEach(u => { try { u(); } catch(e){} });
-  sharedConvUnsubs.clear();
-  Object.keys(convMessages).forEach(k => delete convMessages[k]);
-  seenMsgIds.clear();
-}
-
-function syncConversationSubscriptions() {
-  if (!currentUser || !firebaseReady) return;
-  sharedConvUnsubs.forEach((u, id) => {
-    if (!conversations.some(c => c.id === id)) {
-      try { u(); } catch(e){}
-      sharedConvUnsubs.delete(id);
-      delete convMessages[id];
-    }
-  });
-  conversations.forEach(c => subscribeConversation(c.id));
-}
-
-function subscribeConversation(convId) {
-  if (!firebaseReady || !convId) return;
-  if (sharedConvUnsubs.has(convId)) return;
-  let first = true;
-  const unsub = onSnapshot(doc(db, COL_CONV, convId), (snap) => {
-    if (!snap.exists()) return;
-    const data = snap.data();
-    const msgs = Array.isArray(data.messages) ? data.messages : [];
-    convMessages[convId] = msgs;
-    const conv = conversations.find(c => c.id === convId);
-    if (conv) {
-      const last = msgs[msgs.length - 1];
-      if (last) { conv.lastActivity = last.timestamp || Date.now(); conv.timeLabel = formatTime(last.timestamp); }
-      if (data.call !== undefined) {
-        if (data.call && data.call.by && Array.isArray(data.call.participants)) conv.call = data.call;
-        else conv.call = null;
+  // 5) Conversations/Servers containing my UID (both sides sync!)
+  _unsubs.push(onSnapshot(query(collection(db, COL_CONV), where('participants', 'array-contains', uid)), (snap) => {
+    const seenIds = new Set();
+    let anyChange = false;
+    snap.forEach(d => {
+      const data = d.data() || {};
+      const convId = d.id;
+      seenIds.add(convId);
+      const msgs = Array.isArray(data.messages) ? data.messages : [];
+      let conv = conversations.find(c => c.id === convId);
+      if (conv) {
+        convMessages[convId] = msgs;
+        if (data.lastActivity) conv.lastActivity = data.lastActivity;
+        if (data.name !== undefined) conv.name = data.name;
+        if (data.avatarDataUrl !== undefined) conv.avatarDataUrl = data.avatarDataUrl;
+        if (Array.isArray(data.participants)) conv.participants = data.participants;
+        if (data.ownerUid !== undefined) conv.ownerUid = data.ownerUid;
+        if (data.ownerUsername !== undefined) conv.ownerUsername = data.ownerUsername;
+        if (data.call !== undefined) {
+          if (data.call && data.call.byUid && Array.isArray(data.call.participants)) conv.call = data.call;
+          else conv.call = null;
+        }
+        conv._justCreated = null;
+        if (msgs.length) conv.timeLabel = formatTime(msgs[msgs.length - 1].timestamp);
+        anyChange = true;
+      } else {
+        const participants = Array.isArray(data.participants) ? data.participants : [];
+        const isServer = !!data.isServer || data.type === 'server';
+        const isGroup = !!data.isGroup || isServer || participants.length > 2;
+        const isDm = !isGroup && participants.length === 2;
+        if (!isDm && !isGroup) return;
+        const peerUid = isDm ? participants.find(p => p && p !== uid) : '';
+        if (isDm && peerUid) {
+          // DMs only between friends? Keep existing DMs if they exist
+        }
+        conv = {
+          id: convId,
+          isGroup,
+          isServer,
+          type: isServer ? 'server' : (isDm ? 'dm' : 'group'),
+          name: data.name || (isGroup ? 'Group' : ''),
+          avatarDataUrl: data.avatarDataUrl || '',
+          ownerUid: data.ownerUid || '',
+          ownerUsername: data.ownerUsername || '',
+          participants,
+          messages: [],
+          unreadCount: 0,
+          lastActivity: data.lastActivity || Date.now(),
+          timeLabel: msgs.length ? formatTime(msgs[msgs.length - 1].timestamp) : '',
+          pinned: false,
+          call: (data.call && data.call.byUid && Array.isArray(data.call.participants)) ? data.call : null
+        };
+        conversations.push(conv);
+        convMessages[convId] = msgs;
+        anyChange = true;
       }
-      if (data.name) conv.name = data.name;
-      if (data.avatarDataUrl !== undefined) conv.avatarDataUrl = data.avatarDataUrl;
-      if (data.icon) conv.icon = data.icon;
-      if (data.iconColor) conv.iconColor = data.iconColor;
-      if (data.pinnedMessageId !== undefined) conv.pinnedMessageId = data.pinnedMessageId;
-      if (Array.isArray(data.joinRequests)) conv.joinRequests = data.joinRequests;
-      if (Array.isArray(data.banned)) conv.banned = data.banned;
-      if (data.timeouts) conv.timeouts = data.timeouts;
-      if (first) { msgs.forEach(m => seenMsgIds.add(m.id)); first = false; }
-      else {
-        let unreadAdd = 0;
-        msgs.forEach(m => {
-          if (seenMsgIds.has(m.id)) return;
-          seenMsgIds.add(m.id);
-          if ((m.senderLower || '') !== (currentUser ? currentUser.username.toLowerCase() : '')) unreadAdd++;
-        });
-        if (unreadAdd > 0 && activeConversationId !== convId) conv.unreadCount = (conv.unreadCount || 0) + unreadAdd;
-      }
-      if (activeConversationId === convId) { conv.unreadCount = 0; renderMessages(); markMessagesSeen(convId); }
-      renderConversationList();
-      renderServersFloating();
-      persistUserData();
-    } else if (activeConversationId === convId) renderMessages();
-  }, (err) => console.warn('Conv sync error:', err));
-  sharedConvUnsubs.set(convId, unsub);
-}
+    });
 
-async function ensureSharedConversation(convId, participants, extra = {}) {
-  if (!firebaseReady) return;
-  try {
-    const ref = doc(db, COL_CONV, convId);
-    const snap = await getDoc(ref);
-    const cleanP = (participants || []).map(p => String(p || '').toLowerCase()).filter(Boolean);
-    if (!snap.exists()) {
-      await setDoc(ref, Object.assign({ id: convId, participants: cleanP, messages: [], lastActivity: Date.now(), updatedAt: Date.now() }, extra));
-    } else {
-      const existing = snap.data() || {};
-      if (!Array.isArray(existing.participants) || existing.participants.length === 0) await setDoc(ref, { participants: cleanP }, { merge: true });
+    // Reconcile: remove servers/convs I am no longer part of (or deleted on other side)
+    if (!snap.metadata.fromCache) {
+      const beforeLen = conversations.length;
+      conversations = conversations.filter(c => {
+        if (seenIds.has(c.id)) return true;
+        if (c._justCreated && Date.now() - c._justCreated < 15000) return true;
+        return false;
+      });
+      if (conversations.length !== beforeLen) anyChange = true;
     }
-  } catch(e){ console.warn('ensureSharedConversation:', e); }
-}
 
-async function writeSharedMessages(conv, msgs) {
-  if (!firebaseReady || !conv) return;
-  try {
-    const participants = (Array.isArray(conv.participants) && conv.participants.length > 0)
-      ? conv.participants.map(p => String(p).toLowerCase())
-      : [currentUser ? currentUser.username.toLowerCase() : '', (conv.peerUsername || '').toLowerCase()].filter(Boolean);
-    const payload = { id: conv.id, participants, messages: msgs, lastActivity: Date.now(), updatedAt: Date.now() };
-    if (conv.call !== undefined) payload.call = conv.call;
-    if (conv.isGroup) {
-      payload.isGroup = true;
-      if (conv.isServer) {
-        payload.type = 'server';
-        payload.owner = conv.owner || '';
-        payload.banned = conv.banned || [];
-        payload.joinRequests = conv.joinRequests || [];
-        payload.timeouts = conv.timeouts || {};
-      }
-      payload.name = conv.name || 'Group';
-      payload.avatarDataUrl = conv.avatarDataUrl || '';
-      if (conv.owner) payload.owner = conv.owner;
+    if (activeConversationId && !conversations.some(c => c.id === activeConversationId)) {
+      chatRoomScreen.classList.add('hidden');
+      mainScreen.classList.remove('hidden');
+      activeConversationId = null;
+      if (activeCallConvId) endCallLocal();
     }
-    await setDoc(doc(db, COL_CONV, conv.id), payload, { merge: true });
-  } catch(e) { console.warn('Shared write failed:', e); showToast('Could not sync message'); }
+
+    if (anyChange) renderConversationList();
+    renderServersFloating();
+    if (activeConversationId) {
+      updateChatHeader();
+      renderMessages();
+    }
+  }, (err) => console.warn('convs listener:', err)));
+
+  authScreen.classList.add('hidden');
+  mainScreen.classList.remove('hidden');
+  mainScreen.classList.add('screen-enter');
+  switchTab('chats');
+
+  _presenceTimer = setInterval(() => {
+    if (currentUser && document.visibilityState === 'visible') updateAccountOnline(currentUser.uid, true);
+  }, 25000);
 }
 
-/* ============ Sign out / Switch account ============ */
+/* ============ Sign out / Switch ============ */
 function signOut() {
-  if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
-  if (_accountsUnsub) { try { _accountsUnsub(); } catch(e){} _accountsUnsub = null; }
-  if (_sharedConvUnsub) { try { _sharedConvUnsub(); } catch(e){} _sharedConvUnsub = null; }
-  if (currentUser) updateAccountOnline(currentUser.username, false);
-  clearInterval(_presenceTimer);
+  if (currentUser) updateAccountOnline(currentUser.uid, false);
   endCallLocal();
-  unsubscribeAllConversations();
+  cleanupListeners();
   localStorage.removeItem(SESSION_KEY);
-  currentUser = null; currentAccount = null;
+  currentUser = null; currentAccount = null; userSettings = null;
   conversations = [];
-  userSettings = defaultSettings('user');
   activeConversationId = null;
   $('messagesList').innerHTML = '';
   $('dmConversationsList').innerHTML = '';
@@ -1735,24 +1757,21 @@ function signOut() {
   showToast('Logged out');
 }
 
-async function switchAccountTo(username) {
-  const acc = findAccount(username) || await fetchAccountFromFirestore(username);
-  if (!acc) { showToast('Account not found'); return; }
-  if (currentUser) updateAccountOnline(currentUser.username, false);
+async function switchAccountTo(uid) {
+  if (!uid) return;
+  if (currentUser) updateAccountOnline(currentUser.uid, false);
   endCallLocal();
-  unsubscribeAllConversations();
-  if (_currentUserUnsub) { _currentUserUnsub(); _currentUserUnsub = null; }
-  if (_accountsUnsub) { try { _accountsUnsub(); } catch(e){} _accountsUnsub = null; }
-  if (_sharedConvUnsub) { try { _sharedConvUnsub(); } catch(e){} _sharedConvUnsub = null; }
-  await signInUser(acc);
-  showToast(`Switched to @${acc.username}`);
+  settingsScreen.classList.add('hidden');
+  mainScreen.classList.remove('hidden');
+  await signInWithUid(uid);
+  showToast('Account switched');
 }
 
-/* ============ Profile ============ */
-async function openProfile(username) {
-  try { await fetchUserDataFromFirestore(username); } catch(e){}
-  viewingProfileUsername = username;
-  renderProfileModal(username);
+/* ============ Profile Modal (shows target person's acc profile/name/pfp) ============ */
+async function openProfile(uid) {
+  if (!uid) return;
+  viewingProfileUid = uid;
+  renderProfileModal(uid);
   profileModal.classList.remove('hidden');
   profileModal.classList.add('screen-enter');
 }
@@ -1760,109 +1779,121 @@ window.openProfile = openProfile;
 
 $('closeProfileModalBtn').addEventListener('click', () => {
   profileModal.classList.add('hidden');
-  viewingProfileUsername = null;
+  viewingProfileUid = null;
 });
 
 $('profileChangePhotoBtn').addEventListener('click', () => $('profilePhotoInput').click());
-$('profilePhotoInput').addEventListener('change', (e) => {
+$('profilePhotoInput').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
-  compressImage(file, 400, 0.8).then(dataUrl => {
-    if (!dataUrl) { showToast('Could not process image'); return; }
-    userSettings.avatarDataUrl = dataUrl;
-    persistUserData(); syncProfileSettingsUI();
-    if (viewingProfileUsername) renderProfileModal(viewingProfileUsername);
-    showToast('Profile photo updated');
-  });
+  const dataUrl = await compressImage(file, 400, 0.8);
+  e.target.value = '';
+  if (!dataUrl) { showToast('Could not process image'); return; }
+  await persistPublicAccountPatch({ avatarDataUrl: dataUrl });
+  syncProfileSettingsUI();
+  if (viewingProfileUid) renderProfileModal(viewingProfileUid);
+  showToast('Profile photo updated');
 });
 
-function renderProfileModal(username) {
-  const acc = findAccount(username); if (!acc) return;
-  const isSelf = currentUser && currentUser.username.toLowerCase() === username.toLowerCase();
-  const targetBlob = readUserBlob(username);
-  const rel = getUserRelationships(username);
-  $('profileFollowersCount').textContent = rel.followers.length;
-  $('profileFollowingCount').textContent = rel.following.length;
-  $('profileFriendsCount').textContent = rel.friends.length;
-  $('profileModalDisplayName').textContent = targetBlob.settings.displayName || acc.username;
+function renderProfileModal(targetUid) {
+  const acc = findAccountByUid(targetUid);
+  if (!acc) return;
+  const isSelf = currentUser && currentUser.uid === targetUid;
+  const displayName = acc.displayName || acc.username;
+  $('profileFollowersCount').textContent = acc.followersCount || 0;
+  $('profileFollowingCount').textContent = acc.followingCount || 0;
+  $('profileFriendsCount').textContent = acc.friendsCount || 0;
+  $('profileModalDisplayName').textContent = displayName;
   $('profileModalUsername').textContent = '@' + acc.username;
+
   const pImg = $('profileModalImg'), pInit = $('profileModalInitials');
-  if (targetBlob.settings.avatarDataUrl) {
-    pImg.src = targetBlob.settings.avatarDataUrl; pImg.classList.remove('hidden'); pInit.classList.add('hidden');
+  if (acc.avatarDataUrl) {
+    pImg.src = acc.avatarDataUrl;
+    pImg.classList.remove('hidden');
+    pInit.classList.add('hidden');
   } else {
-    pImg.classList.add('hidden'); pInit.classList.remove('hidden'); pInit.textContent = getInitials(targetBlob.settings.displayName || acc.username);
+    pImg.classList.add('hidden');
+    pInit.classList.remove('hidden');
+    pInit.textContent = getInitials(displayName);
   }
   $('profileChangePhotoBtn').classList.toggle('hidden', !isSelf);
   const friendBtn = $('profileFriendBtn');
   if (friendBtn) {
-    if (!currentUser || isSelf) { friendBtn.classList.add('hidden'); friendBtn.onclick = null; }
-    else {
+    if (!currentUser || isSelf) {
+      friendBtn.classList.add('hidden'); friendBtn.onclick = null;
+    } else {
       friendBtn.classList.remove('hidden');
-      const tLow = username.toLowerCase();
-      const isFriend = isFriendUsername(username);
-      const sentReq = (userSettings.friendRequestsSent || []).map(u => u.toLowerCase()).includes(tLow);
-      const recvReq = (userSettings.friendRequestsReceived || []).map(u => u.toLowerCase()).includes(tLow);
+      const isFriend = isFriendUid(targetUid);
+      const sentReq = (userSettings.friendRequestsSent || []).includes(targetUid) || _friendsReqOutgoing.some(r => r.toUid === targetUid);
+      const recvReq = (userSettings.friendRequestsReceived || []).includes(targetUid) || _friendsReqIncoming.some(r => r.fromUid === targetUid);
       if (isFriend) {
         friendBtn.className = 'btn-press w-8 h-8 rounded-full bg-emerald-500/15 text-emerald-500 flex items-center justify-center';
         friendBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 6L9 17l-5-5"/></svg>';
-        friendBtn.onclick = () => removeFriend(username);
+        friendBtn.onclick = () => removeFriend(targetUid);
       } else if (recvReq) {
         friendBtn.className = 'btn-press w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center';
         friendBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
-        friendBtn.onclick = () => acceptFriendRequest(username);
+        friendBtn.onclick = () => acceptFriendRequest(targetUid);
       } else if (sentReq) {
         friendBtn.className = 'btn-press w-8 h-8 rounded-full bg-amber-500/20 text-amber-500 flex items-center justify-center';
         friendBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M12 7v5l3 2"/></svg>';
-        friendBtn.onclick = () => cancelFriendRequest(username);
+        friendBtn.onclick = () => cancelFriendRequest(targetUid);
       } else {
         friendBtn.className = 'btn-press w-8 h-8 rounded-full bg-black/5 dark:bg-white/10 flex items-center justify-center';
         friendBtn.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" d="M20 8v6M23 11h-6"/></svg>';
-        friendBtn.onclick = () => sendFriendRequest(username);
+        friendBtn.onclick = () => sendFriendRequest(targetUid);
       }
     }
   }
-  $('profileModalBio').textContent = targetBlob.settings.bio || 'No bio yet.';
+
+  $('profileModalBio').textContent = acc.bio || 'No bio yet.';
   const actionBtn = $('profileModalActionBtn');
   if (isSelf) {
     actionBtn.textContent = 'Edit Profile';
     actionBtn.className = 'btn-press flex-1 h-10 rounded-xl bg-[#007aff] text-white text-[13px] font-semibold';
-    actionBtn.onclick = () => { profileModal.classList.add('hidden'); settingsScreen.classList.remove('hidden'); mainScreen.classList.add('hidden'); openSubSettings('account'); };
+    actionBtn.onclick = () => {
+      profileModal.classList.add('hidden');
+      mainScreen.classList.add('hidden');
+      settingsScreen.classList.remove('hidden');
+      openSubSettings('account');
+    };
   } else {
-    const isFollowing = (userSettings.following || []).map(u => u.toLowerCase()).includes(username.toLowerCase());
+    const isFollowing = (userSettings.following || []).includes(targetUid);
     actionBtn.textContent = isFollowing ? 'Following' : 'Follow';
     actionBtn.className = isFollowing
       ? 'btn-press flex-1 h-10 rounded-xl bg-zinc-200 dark:bg-white/20 text-zinc-900 dark:text-white text-[13px] font-semibold'
       : 'btn-press flex-1 h-10 rounded-xl bg-[#007aff] text-white text-[13px] font-semibold';
-    actionBtn.onclick = () => toggleFollow(username);
+    actionBtn.onclick = () => toggleFollow(targetUid);
   }
 }
 $('profileModalShareBtn').addEventListener('click', () => showToast('Profile link copied!'));
 
-/* ============ Online strip ============ */
+/* ============ Online Strip (green stroke + unclipped dot) ============ */
 function renderOnlineStrip() {
   const strip = $('onlineStrip'); if (!strip) return;
-  const onlineUsers = _accountsCache.filter(a => a.online && (!currentUser || a.username.toLowerCase() !== currentUser.username.toLowerCase()));
+  const onlineUsers = _accountsList.filter(a => a.online && a.uid !== currentUser?.uid);
   if (onlineUsers.length === 0) {
     strip.innerHTML = '<span class="text-[11px] text-zinc-400">No one online right now</span>';
     return;
   }
   strip.innerHTML = onlineUsers.map(acc => {
-    const blob = readUserBlob(acc.username);
-    const name = blob.settings.displayName || acc.displayName || acc.username;
-    const avatar = blob.settings.avatarDataUrl
-      ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">`
-      : `<span class="text-[11px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
-    return `<button type="button" data-online-user="${escapeHtml(acc.username)}" class="btn-press flex flex-col items-center gap-0.5 shrink-0">
-      <div class="relative w-10 h-10">
-        <span class="w-full h-full rounded-full bg-black/10 dark:bg-white/15 flex items-center justify-center overflow-hidden ring-2 ring-emerald-400">${avatar}</span>
-        <span class="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-emerald-500 border-2 border-white dark:border-black"></span>
-      </div>
-      <span class="text-[9.5px] text-zinc-600 dark:text-zinc-300 max-w-[44px] truncate">${escapeHtml(name)}</span>
+    const name = acc.displayName || acc.username;
+    const av = avatarWithStatusHtml({
+      avatarDataUrl: acc.avatarDataUrl || '',
+      name,
+      sizeClass: 'w-10 h-10',
+      textSize: 'text-[12px]',
+      online: true,
+      showDot: true
+    });
+    return `<button type="button" data-online-uid="${escapeHtml(acc.uid)}" class="btn-press flex flex-col items-center gap-1 shrink-0">
+      ${av}
+      <span class="text-[9.5px] text-zinc-600 dark:text-zinc-300 max-w-[48px] truncate">${escapeHtml(name)}</span>
     </button>`;
   }).join('');
-  strip.querySelectorAll('[data-online-user]').forEach(btn => btn.addEventListener('click', () => openProfile(btn.getAttribute('data-online-user'))));
+  strip.querySelectorAll('[data-online-uid]').forEach(btn => btn.addEventListener('click', () => openProfile(btn.getAttribute('data-online-uid'))));
 }
 
-/* ============ Social tab ============ */
+/* ============ Social Tabs ============ */
 function setSocialTab(tab) {
   activeSocialTab = tab;
   const tabs = { friends: $('tabFriends'), requests: $('tabRequests'), find: $('tabFindPeople') };
@@ -1887,69 +1918,101 @@ function renderExploreList() {
   const search = $('exploreSearchInput').value.trim().toLowerCase();
   let html = '';
   if (activeSocialTab === 'friends') {
-    const friends = (userSettings.friends || []).filter(u => findAccount(u));
-    if (friends.length === 0) html = '<div class="text-center text-xs text-zinc-500 py-10">No friends yet. Use Find People to add friends.</div>';
+    const friendUids = (userSettings.friends || []).filter(uid => findAccountByUid(uid));
+    if (friendUids.length === 0) html = '<div class="text-center text-xs text-zinc-500 py-10">No friends yet. Use Find People to add friends.</div>';
     else {
-      friends.forEach(uname => {
-        const acc = findAccount(uname); if (!acc) return;
-        const blob = readUserBlob(uname);
-        const displayName = blob.settings.displayName || acc.displayName || acc.username;
-        if (search && !displayName.toLowerCase().includes(search) && !uname.toLowerCase().includes(search)) return;
-        const avatar = blob.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(displayName)}</span>`;
+      friendUids.forEach(uid => {
+        const acc = findAccountByUid(uid); if (!acc) return;
+        const displayName = acc.displayName || acc.username;
+        if (search && !displayName.toLowerCase().includes(search) && !acc.username.toLowerCase().includes(search)) return;
+        const av = avatarWithStatusHtml({
+          avatarDataUrl: acc.avatarDataUrl || '',
+          name: displayName,
+          sizeClass: 'w-11 h-11',
+          textSize: 'text-[13px]',
+          online: !!acc.online,
+          showDot: true
+        });
         html += `<div class="flex items-center justify-between py-2.5 border-b border-black/[0.05] dark:border-white/[0.08]">
-          <button type="button" data-open-profile="${escapeHtml(acc.username)}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
-            <div class="avatar-circle w-10 h-10 rounded-full bg-black/5 dark:bg-white/10">${avatar}</div>
-            <div class="min-w-0"><div class="text-[13.5px] font-semibold truncate">${escapeHtml(displayName)}</div><div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(acc.username)}</div></div>
+          <button type="button" data-open-profile="${escapeHtml(acc.uid)}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+            ${av}
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-semibold truncate">${escapeHtml(displayName)}</div>
+              <div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(acc.username)}</div>
+            </div>
           </button>
-          <button type="button" data-remove-friend="${escapeHtml(acc.username)}" class="btn-press w-9 h-9 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center" title="Remove Friend">
+          <button type="button" data-remove-friend="${escapeHtml(acc.uid)}" class="btn-press w-9 h-9 rounded-full bg-red-500/10 text-red-500 flex items-center justify-center" title="Remove Friend">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path stroke-linecap="round" d="M22 11h-6"/></svg>
           </button>
         </div>`;
       });
     }
   } else if (activeSocialTab === 'requests') {
-    const incoming = (userSettings.friendRequestsReceived || []).filter(u => findAccount(u));
+    const incoming = _friendsReqIncoming.filter(r => findAccountByUid(r.fromUid));
     if (incoming.length === 0) html = '<div class="text-center text-xs text-zinc-500 py-10">No friend requests</div>';
     else {
-      incoming.forEach(uname => {
-        const acc = findAccount(uname); if (!acc) return;
-        const blob = readUserBlob(uname);
-        const displayName = blob?.settings.displayName || acc.displayName || acc.username;
-        const avatar = blob?.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(displayName)}</span>`;
+      incoming.forEach(req => {
+        const acc = findAccountByUid(req.fromUid);
+        const displayName = acc?.displayName || req.fromDisplayName || req.fromUsername || 'User';
+        const av = avatarWithStatusHtml({
+          avatarDataUrl: acc?.avatarDataUrl || req.fromAvatar || '',
+          name: displayName,
+          sizeClass: 'w-11 h-11',
+          textSize: 'text-[13px]',
+          online: !!acc?.online,
+          showDot: true
+        });
         html += `<div class="flex items-center justify-between py-2.5 border-b border-black/[0.05] dark:border-white/[0.08]">
-          <div class="flex items-center gap-3 flex-1 min-w-0">
-            <div class="avatar-circle w-10 h-10 rounded-full bg-black/5 dark:bg-white/10">${avatar}</div>
-            <div class="min-w-0"><div class="text-[13.5px] font-semibold truncate">${escapeHtml(displayName)}</div><div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(acc.username)}</div></div>
-          </div>
+          <button type="button" data-open-profile="${escapeHtml(req.fromUid)}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+            ${av}
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-semibold truncate">${escapeHtml(displayName)}</div>
+              <div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(req.fromUsername || acc?.username || '')}</div>
+            </div>
+          </button>
           <div class="flex gap-1.5">
-            <button type="button" data-accept-req="${escapeHtml(acc.username)}" class="btn-press px-3 py-1.5 rounded-lg bg-[#007aff] text-white text-xs font-semibold">Accept</button>
-            <button type="button" data-decline-req="${escapeHtml(acc.username)}" class="btn-press px-3 py-1.5 rounded-lg bg-black/5 dark:bg-white/10 text-xs font-semibold">Decline</button>
+            <button type="button" data-accept-req="${escapeHtml(req.fromUid)}" class="btn-press px-3 py-1.5 rounded-lg bg-[#007aff] text-white text-xs font-semibold">Accept</button>
+            <button type="button" data-decline-req="${escapeHtml(req.fromUid)}" class="btn-press px-3 py-1.5 rounded-lg bg-black/5 dark:bg-white/10 text-xs font-semibold">Decline</button>
           </div>
         </div>`;
       });
     }
   } else {
-    const myKey = currentUser.username.toLowerCase();
-    const candidates = _accountsCache.filter(a => {
-      const u = a.username.toLowerCase();
-      if (u === myKey) return false;
-      if (isFriendUsername(a.username)) return false;
+    const myUid = currentUser.uid;
+    const candidates = _accountsList.filter(a => {
+      if (!a.uid || a.uid === myUid) return false;
+      if (isFriendUid(a.uid)) return false;
       if (search && !a.username.toLowerCase().includes(search) && !(a.displayName || '').toLowerCase().includes(search)) return false;
       return true;
     });
     if (candidates.length === 0) html = '<div class="text-center text-xs text-zinc-500 py-10">No people found</div>';
     else {
       candidates.forEach(acc => {
-        const blob = readUserBlob(acc.username);
-        const displayName = blob?.settings.displayName || acc.displayName || acc.username;
-        const avatar = blob?.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[12px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(displayName)}</span>`;
-        const sentReq = (userSettings.friendRequestsSent || []).map(u => u.toLowerCase()).includes(acc.username.toLowerCase());
+        const displayName = acc.displayName || acc.username;
+        const av = avatarWithStatusHtml({
+          avatarDataUrl: acc.avatarDataUrl || '',
+          name: displayName,
+          sizeClass: 'w-11 h-11',
+          textSize: 'text-[13px]',
+          online: !!acc.online,
+          showDot: true
+        });
+        const sentReq = (userSettings.friendRequestsSent || []).includes(acc.uid) || _friendsReqOutgoing.some(r => r.toUid === acc.uid);
+        const recvReq = (userSettings.friendRequestsReceived || []).includes(acc.uid) || _friendsReqIncoming.some(r => r.fromUid === acc.uid);
+        let btnLabel = 'Add';
+        let btnClass = 'bg-[#007aff] text-white';
+        let actionAttr = `data-send-req="${escapeHtml(acc.uid)}"`;
+        if (sentReq) { btnLabel = 'Pending'; btnClass = 'bg-amber-500/20 text-amber-600'; actionAttr = `data-cancel-req="${escapeHtml(acc.uid)}"`; }
+        else if (recvReq) { btnLabel = 'Accept'; btnClass = 'bg-emerald-500 text-white'; actionAttr = `data-accept-req="${escapeHtml(acc.uid)}"`; }
         html += `<div class="flex items-center justify-between py-2.5 border-b border-black/[0.05] dark:border-white/[0.08]">
-          <button type="button" data-open-profile="${escapeHtml(acc.username)}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
-            <div class="avatar-circle w-10 h-10 rounded-full bg-black/5 dark:bg-white/10">${avatar}</div>
-            <div class="min-w-0"><div class="text-[13.5px] font-semibold truncate">${escapeHtml(displayName)}</div><div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(acc.username)}</div></div>
+          <button type="button" data-open-profile="${escapeHtml(acc.uid)}" class="flex items-center gap-3 flex-1 min-w-0 text-left">
+            ${av}
+            <div class="min-w-0">
+              <div class="text-[13.5px] font-semibold truncate">${escapeHtml(displayName)}</div>
+              <div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(acc.username)}</div>
+            </div>
           </button>
-          <button type="button" data-send-req="${escapeHtml(acc.username)}" class="btn-press px-3 py-1.5 rounded-lg ${sentReq ? 'bg-amber-500/20 text-amber-600' : 'bg-[#007aff] text-white'} text-xs font-semibold">${sentReq ? 'Pending' : 'Add'}</button>
+          <button type="button" ${actionAttr} class="btn-press px-3 py-1.5 rounded-lg ${btnClass} text-xs font-semibold">${btnLabel}</button>
         </div>`;
       });
     }
@@ -1960,6 +2023,7 @@ function renderExploreList() {
   container.querySelectorAll('[data-accept-req]').forEach(btn => btn.addEventListener('click', () => acceptFriendRequest(btn.getAttribute('data-accept-req'))));
   container.querySelectorAll('[data-decline-req]').forEach(btn => btn.addEventListener('click', () => declineFriendRequest(btn.getAttribute('data-decline-req'))));
   container.querySelectorAll('[data-send-req]').forEach(btn => btn.addEventListener('click', () => sendFriendRequest(btn.getAttribute('data-send-req'))));
+  container.querySelectorAll('[data-cancel-req]').forEach(btn => btn.addEventListener('click', () => cancelFriendRequest(btn.getAttribute('data-cancel-req'))));
 }
 
 /* ============ Tabs ============ */
@@ -2013,13 +2077,23 @@ document.querySelectorAll('.filter-pill-btn').forEach(btn => {
   });
 });
 
-/* ============ Conversations list ============ */
+/* ============ DM helpers: ALWAYS show peer's profile/name/pfp, not mine ============ */
+function getDmPeerUid(conv) {
+  if (!conv || !currentUser) return '';
+  const parts = Array.isArray(conv.participants) ? conv.participants : [];
+  return parts.find(uid => uid && uid !== currentUser.uid) || '';
+}
+function getDmPeerAccount(conv) {
+  const peerUid = getDmPeerUid(conv);
+  return peerUid ? findAccountByUid(peerUid) : null;
+}
+
+/* ============ Conversation list ============ */
 function renderConversationList() {
   if (!currentUser) return;
   const list = $('dmConversationsList');
   const emptyState = $('dmEmptyFilterState');
   if (!list) return;
-  const myKey = currentUser.username.toLowerCase();
   let filtered = conversations.filter(c => !c.isServer);
   if (currentFilter === 'unread') filtered = filtered.filter(c => (c.unreadCount || 0) > 0);
   else if (currentFilter === 'favorites') filtered = filtered.filter(c => c.pinned);
@@ -2034,32 +2108,46 @@ function renderConversationList() {
   }
   emptyState.classList.add('hidden');
   emptyState.classList.remove('flex');
+
   list.innerHTML = filtered.map(c => {
-    let name, avatarHtml, subtitle;
+    let name, avatarHtml, subtitle, online = false, peerUid = '';
     if (c.isGroup) {
       name = c.name || 'Group Chat';
-      avatarHtml = c.avatarDataUrl ? `<img src="${c.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[13px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
+      avatarHtml = avatarWithStatusHtml({
+        avatarDataUrl: c.avatarDataUrl || '',
+        name,
+        sizeClass: 'w-12 h-12',
+        textSize: 'text-[14px]',
+        online: false,
+        showDot: false
+      });
       subtitle = ((c.participants || []).length) + ' members';
     } else {
-      const peerAcc = findAccount(c.peerUsername);
-      const peerBlob = peerAcc ? readUserBlob(peerAcc.username) : null;
-      name = peerBlob?.settings.displayName || peerAcc?.displayName || c.peerDisplayName || c.peerUsername || 'Chat';
-      avatarHtml = peerBlob?.settings.avatarDataUrl ? `<img src="${peerBlob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[13px] font-bold text-zinc-700 dark:text-zinc-200">${getInitials(name)}</span>`;
+      // DM: always peer's account profile & name
+      peerUid = getDmPeerUid(c);
+      const peerAcc = getDmPeerAccount(c);
+      name = peerAcc?.displayName || peerAcc?.username || 'Chat';
+      online = !!peerAcc?.online;
+      avatarHtml = avatarWithStatusHtml({
+        avatarDataUrl: peerAcc?.avatarDataUrl || '',
+        name,
+        sizeClass: 'w-12 h-12',
+        textSize: 'text-[14px]',
+        online,
+        showDot: true
+      });
       const msgs = convMessages[c.id] || [];
       const last = msgs[msgs.length - 1];
-      subtitle = last ? (last.senderLower === myKey ? 'You: ' : '') + (last.text || (last.mediaType ? `[${last.mediaType}]` : '')) : 'No messages yet';
+      subtitle = last
+        ? ((last.senderUid === currentUser.uid) ? 'You: ' : '') + (last.text || (last.mediaType ? `[${last.mediaType}]` : ''))
+        : 'No messages yet';
     }
     const unread = c.unreadCount || 0;
     const msgs = convMessages[c.id] || [];
     const last = msgs[msgs.length - 1];
     const timeLabel = last ? formatTime(last.timestamp) : '';
-    const online = !c.isGroup && findAccount(c.peerUsername)?.online;
-    const avatarEl = `<div class="avatar-circle w-12 h-12 rounded-full bg-black/5 dark:bg-white/10 relative">
-      ${avatarHtml}
-      ${online ? '<span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-500 border-2 border-white dark:border-black"></span>' : ''}
-    </div>`;
     return `<div class="chat-row-item" data-conv-id="${escapeHtml(c.id)}">
-      ${avatarEl}
+      ${avatarHtml}
       <div class="flex-1 min-w-0">
         <div class="flex items-center justify-between gap-2">
           <span class="text-[14px] font-semibold text-zinc-900 dark:text-white truncate">${escapeHtml(name)}</span>
@@ -2075,24 +2163,47 @@ function renderConversationList() {
   list.querySelectorAll('[data-conv-id]').forEach(row => row.addEventListener('click', () => openConversation(row.getAttribute('data-conv-id'))));
 }
 
-/* ============ Conversation open ============ */
-function getConversationTitle(conv) {
-  if (conv.isGroup || conv.isServer) return conv.name || 'Chat';
-  const peer = findAccount(conv.peerUsername);
-  const blob = peer ? readUserBlob(peer.username) : null;
-  return blob?.settings.displayName || peer?.displayName || conv.peerDisplayName || conv.peerUsername || 'Chat';
-}
-function getConversationSubtitle(conv) {
-  if (conv.isServer || conv.isGroup) return (conv.participants?.length || 0) + ' members';
-  const peer = findAccount(conv.peerUsername);
-  if (peer?.online) return 'Online';
-  return '@' + (conv.peerUsername || '');
-}
-function getConversationAvatar(conv) {
-  if (conv.isServer || conv.isGroup) return conv.avatarDataUrl || '';
-  const peer = findAccount(conv.peerUsername);
-  const blob = peer ? readUserBlob(peer.username) : null;
-  return blob?.settings.avatarDataUrl || '';
+/* ============ Chat header update (DM -> peer profile/name/pfp) ============ */
+function updateChatHeader() {
+  const conv = conversations.find(c => c.id === activeConversationId);
+  if (!conv) return;
+  let title = conv.name || 'Chat';
+  let subtitle = '';
+  let avatarDataUrl = conv.avatarDataUrl || '';
+  let online = false;
+  if (conv.isGroup || conv.isServer) {
+    subtitle = (conv.participants?.length || 0) + ' members';
+  } else {
+    const peerAcc = getDmPeerAccount(conv);
+    title = peerAcc?.displayName || peerAcc?.username || 'Chat';
+    subtitle = peerAcc?.online ? 'Online' : ('@' + (peerAcc?.username || ''));
+    avatarDataUrl = peerAcc?.avatarDataUrl || '';
+    online = !!peerAcc?.online;
+  }
+  $('chatRoomTitle').textContent = title;
+  $('chatRoomSubtitle').textContent = subtitle;
+
+  const wrap = $('chatRoomAvatarWrap');
+  const img = $('chatRoomAvatarImg');
+  const init = $('chatRoomAvatarInitials');
+  const dot = $('chatRoomOnlineDot');
+
+  if (avatarDataUrl) {
+    img.src = avatarDataUrl; img.classList.remove('hidden'); init.classList.add('hidden');
+  } else {
+    img.classList.add('hidden'); init.classList.remove('hidden'); init.textContent = getInitials(title);
+  }
+  if (online) {
+    wrap.classList.add('ring-2', 'ring-emerald-500', 'ring-offset-2', 'ring-offset-white', 'dark:ring-offset-black');
+    dot.classList.remove('hidden');
+  } else {
+    wrap.classList.remove('ring-2', 'ring-emerald-500', 'ring-offset-2', 'ring-offset-white', 'dark:ring-offset-black');
+    dot.classList.add('hidden');
+  }
+  $('editServerBtn').classList.toggle('hidden', !conv.isServer);
+  $('editServerBtn').classList.toggle('flex', conv.isServer);
+  $('chatRoomAddMembersIconBtn').classList.toggle('hidden', !conv.isGroup);
+  $('chatRoomAddMembersIconBtn').classList.toggle('flex', conv.isGroup);
 }
 
 async function openConversation(convId) {
@@ -2101,24 +2212,7 @@ async function openConversation(convId) {
   const conv = conversations.find(c => c.id === convId);
   if (!conv) return;
   conv.unreadCount = 0;
-  persistUserData();
-  renderConversationList();
-  $('chatRoomTitle').textContent = getConversationTitle(conv);
-  $('chatRoomSubtitle').textContent = getConversationSubtitle(conv);
-  const avatar = getConversationAvatar(conv);
-  if (avatar) {
-    $('chatRoomAvatarImg').src = avatar;
-    $('chatRoomAvatarImg').classList.remove('hidden');
-    $('chatRoomAvatarInitials').classList.add('hidden');
-  } else {
-    $('chatRoomAvatarImg').classList.add('hidden');
-    $('chatRoomAvatarInitials').classList.remove('hidden');
-    $('chatRoomAvatarInitials').textContent = getInitials(getConversationTitle(conv));
-  }
-  $('editServerBtn').classList.toggle('hidden', !conv.isServer);
-  $('editServerBtn').classList.toggle('flex', conv.isServer);
-  $('chatRoomAddMembersIconBtn').classList.toggle('hidden', !conv.isGroup);
-  $('chatRoomAddMembersIconBtn').classList.toggle('flex', conv.isGroup);
+  updateChatHeader();
   mainScreen.classList.add('hidden');
   chatRoomScreen.classList.remove('hidden');
   chatRoomScreen.classList.add('screen-enter');
@@ -2132,26 +2226,25 @@ function markMessagesSeen(convId) {
   msgs.forEach(m => seenMsgIds.add(m.id));
 }
 
-/* ============ Messages rendering (with bubbles + media) ============ */
+/* ============ Messages Rendering ============ */
 function renderMessages() {
   const list = $('messagesList');
-  if (!list || !activeConversationId) return;
+  if (!list || !activeConversationId || !currentUser) return;
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) return;
   const msgs = convMessages[activeConversationId] || [];
-  const myKey = (currentUser?.username || '').toLowerCase();
+  const myUid = currentUser.uid;
   const isGroup = conv.isGroup || conv.isServer;
+
   list.innerHTML = msgs.map(msg => {
-    const isSelf = (msg.senderLower || msg.sender?.toLowerCase() || '') === myKey;
-    const senderAcc = findAccount(msg.sender);
-    const senderBlob = senderAcc ? readUserBlob(senderAcc.username) : null;
-    const senderName = senderBlob?.settings.displayName || senderAcc?.displayName || msg.senderDisplayName || msg.sender || 'Unknown';
-    let avatarInner;
-    if (isSelf) {
-      avatarInner = userSettings.avatarDataUrl ? `<img src="${userSettings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span>${getInitials(userSettings.displayName || currentUser.username)}</span>`;
-    } else {
-      avatarInner = senderBlob?.settings.avatarDataUrl ? `<img src="${senderBlob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span>${getInitials(senderName)}</span>`;
-    }
+    const isSelf = msg.senderUid === myUid;
+    const senderAcc = findAccountByUid(msg.senderUid);
+    const senderName = senderAcc?.displayName || senderAcc?.username || msg.senderDisplayName || msg.senderUsername || 'Unknown';
+    const senderAvatar = senderAcc?.avatarDataUrl || '';
+    const avatarInner = isSelf
+      ? (currentAccount?.avatarDataUrl ? `<img src="${currentAccount.avatarDataUrl}">` : `<span>${getInitials(currentAccount?.displayName || currentUser.username)}</span>`)
+      : (senderAvatar ? `<img src="${senderAvatar}">` : `<span>${getInitials(senderName)}</span>`);
+
     const mediaHtml = msg.mediaDataUrl
       ? `<div class="msg-media" data-media-full="${msg.mediaDataUrl}" data-media-type="${msg.mediaType || 'image'}">
           ${msg.mediaType === 'video'
@@ -2165,10 +2258,11 @@ function renderMessages() {
     const reactionHtml = Object.entries(reactions).filter(([k, v]) => v && v.length > 0).map(([emoji, users]) =>
       `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-full bg-black/10 dark:bg-white/15 text-[11px]">${emoji} ${users.length}</span>`
     ).join('');
+
     return `<div class="msg-row ${isSelf ? 'self' : ''}" data-msg-id="${escapeHtml(msg.id)}">
-      <div class="msg-avatar" data-profile-username="${escapeHtml(msg.sender)}">${avatarInner}</div>
+      <div class="msg-avatar" data-profile-uid="${escapeHtml(msg.senderUid || '')}">${avatarInner}</div>
       <div class="msg-col">
-        ${(!isSelf && isGroup) ? `<div class="msg-sender" data-profile-username="${escapeHtml(msg.sender)}">${escapeHtml(senderName)}</div>` : ''}
+        ${(!isSelf && isGroup) ? `<div class="msg-sender" data-profile-uid="${escapeHtml(msg.senderUid || '')}">${escapeHtml(senderName)}</div>` : ''}
         <div class="msg-bubble" data-msg-bubble="${escapeHtml(msg.id)}">
           ${msg.text ? escapeHtml(msg.text) : ''}
           ${mediaHtml}
@@ -2194,6 +2288,7 @@ function renderMessages() {
 }
 
 /* ============ Reaction picker ============ */
+let selectedReactionMsgId = null;
 function openReactionPicker(bubble) {
   selectedReactionMsgId = bubble.getAttribute('data-msg-bubble');
   const picker = $('reactionPicker');
@@ -2204,10 +2299,9 @@ function openReactionPicker(bubble) {
   picker.style.top = Math.max(8, rect.top - 56) + 'px';
   picker.classList.remove('hidden');
 }
-
 document.querySelectorAll('#reactionPicker [data-react]').forEach(btn => {
   btn.addEventListener('click', async () => {
-    if (!selectedReactionMsgId || !activeConversationId) return;
+    if (!selectedReactionMsgId || !activeConversationId || !currentUser) return;
     const emoji = btn.getAttribute('data-react');
     const conv = conversations.find(c => c.id === activeConversationId);
     if (!conv) return;
@@ -2216,20 +2310,18 @@ document.querySelectorAll('#reactionPicker [data-react]').forEach(btn => {
     if (!msg) return;
     if (!msg.reactions) msg.reactions = {};
     if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
-    const myKey = currentUser.username.toLowerCase();
-    if (msg.reactions[emoji].includes(myKey)) {
-      msg.reactions[emoji] = msg.reactions[emoji].filter(u => u !== myKey);
+    const myUid = currentUser.uid;
+    if (msg.reactions[emoji].includes(myUid)) {
+      msg.reactions[emoji] = msg.reactions[emoji].filter(u => u !== myUid);
     } else {
-      msg.reactions[emoji].push(myKey);
+      msg.reactions[emoji].push(myUid);
     }
-    await writeSharedMessages(conv, msgs);
+    await writeMessagesOnly(conv, msgs);
     convMessages[activeConversationId] = msgs;
     renderMessages();
     $('reactionPicker').classList.add('hidden');
   });
 });
-
-/* Close reaction picker on any outside click */
 (function () {
   const picker = $('reactionPicker');
   if (!picker) return;
@@ -2245,10 +2337,9 @@ document.querySelectorAll('#reactionPicker [data-react]').forEach(btn => {
   }, true);
 })();
 
-/* Profile click + media lightbox on messages */
 $('messagesList').addEventListener('click', (e) => {
-  const prof = e.target.closest('[data-profile-username]');
-  if (prof) { openProfile(prof.getAttribute('data-profile-username')); return; }
+  const prof = e.target.closest('[data-profile-uid]');
+  if (prof && prof.getAttribute('data-profile-uid')) { openProfile(prof.getAttribute('data-profile-uid')); return; }
   const media = e.target.closest('[data-media-full]');
   if (media) openMediaLightbox(media.getAttribute('data-media-full'), media.getAttribute('data-media-type') || 'image');
 });
@@ -2269,7 +2360,18 @@ function closeMediaLightbox() {
 $('closeMediaLightboxBtn').addEventListener('click', closeMediaLightbox);
 $('mediaLightbox').addEventListener('click', (e) => { if (e.target === $('mediaLightbox')) closeMediaLightbox(); });
 
-/* ============ Sending messages ============ */
+/* ============ Sending messages & media (never overwrites participants) ============ */
+async function writeMessagesOnly(conv, msgs) {
+  if (!firebaseReady || !conv) return;
+  try {
+    await setDoc(doc(db, COL_CONV, conv.id), {
+      messages: msgs,
+      lastActivity: Date.now(),
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch(e) { console.warn('writeMessagesOnly failed:', e); showToast('Could not sync message'); }
+}
+
 $('chatMessageInput').addEventListener('input', () => {
   const hasText = $('chatMessageInput').value.trim().length > 0;
   $('chatSendBtn').classList.toggle('hidden', !hasText);
@@ -2284,9 +2386,9 @@ $('chatSendForm').addEventListener('submit', async (e) => {
   if (!conv) return;
   const msg = {
     id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    sender: currentUser.username,
-    senderLower: currentUser.username.toLowerCase(),
-    senderDisplayName: userSettings.displayName || currentUser.username,
+    senderUid: currentUser.uid,
+    senderUsername: currentUser.username,
+    senderDisplayName: currentAccount?.displayName || currentUser.username,
     text,
     timestamp: Date.now()
   };
@@ -2295,9 +2397,8 @@ $('chatSendForm').addEventListener('submit', async (e) => {
   convMessages[activeConversationId] = msgs;
   input.value = '';
   $('chatSendBtn').classList.add('hidden');
-  await writeSharedMessages(conv, msgs);
+  await writeMessagesOnly(conv, msgs);
   conv.lastActivity = msg.timestamp;
-  persistUserData();
   renderMessages();
   renderConversationList();
 });
@@ -2314,9 +2415,9 @@ async function sendMediaMessage(dataUrl, mediaType, mediaName) {
   if (!conv) return;
   const msg = {
     id: 'm_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-    sender: currentUser.username,
-    senderLower: currentUser.username.toLowerCase(),
-    senderDisplayName: userSettings.displayName || currentUser.username,
+    senderUid: currentUser.uid,
+    senderUsername: currentUser.username,
+    senderDisplayName: currentAccount?.displayName || currentUser.username,
     text: '',
     timestamp: Date.now(),
     mediaType,
@@ -2326,9 +2427,8 @@ async function sendMediaMessage(dataUrl, mediaType, mediaName) {
   const msgs = convMessages[activeConversationId] || [];
   msgs.push(msg);
   convMessages[activeConversationId] = msgs;
-  await writeSharedMessages(conv, msgs);
+  await writeMessagesOnly(conv, msgs);
   conv.lastActivity = msg.timestamp;
-  persistUserData();
   renderMessages();
   renderConversationList();
 }
@@ -2340,7 +2440,6 @@ $('attachPicInput').addEventListener('change', async (e) => {
   if (!dataUrl) { showToast('Could not process image'); return; }
   await sendMediaMessage(dataUrl, 'image');
 });
-
 $('attachVideoInput').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
   if (file.size > 4.5 * 1024 * 1024) { showToast('Video too large (max ~4.5MB)'); e.target.value = ''; return; }
@@ -2349,7 +2448,6 @@ $('attachVideoInput').addEventListener('change', async (e) => {
   reader.onerror = () => { showToast('Could not read video'); e.target.value = ''; };
   reader.readAsDataURL(file);
 });
-
 $('attachFileInput').addEventListener('change', async (e) => {
   const file = e.target.files[0]; if (!file) return;
   if (file.size > 4.5 * 1024 * 1024) { showToast('File too large (max ~4.5MB)'); e.target.value = ''; return; }
@@ -2359,7 +2457,6 @@ $('attachFileInput').addEventListener('change', async (e) => {
   reader.readAsDataURL(file);
 });
 
-/* ============ Image compress ============ */
 function compressImage(file, maxSize = 800, quality = 0.75) {
   return new Promise((resolve) => {
     const reader = new FileReader();
@@ -2383,31 +2480,50 @@ function compressImage(file, maxSize = 800, quality = 0.75) {
   });
 }
 
-/* ============ DM start ============ */
-async function startDmWithFriend(username) {
-  if (!currentUser || !username) return;
-  const id = dmId(currentUser.username, username);
-  await ensureSharedConversation(id, [currentUser.username, username]);
+/* ============ Start DM with friend (UID) ============ */
+async function startDmWithFriendUid(peerUid) {
+  if (!currentUser || !peerUid) return;
+  const myUid = currentUser.uid;
+  if (peerUid === myUid) return;
+  const id = dmId(myUid, peerUid);
   let conv = conversations.find(c => c.id === id);
   if (!conv) {
-    const peerAcc = findAccount(username);
     conv = {
-      id, isGroup: false, isServer: false,
-      peerUsername: peerAcc ? peerAcc.username : username,
-      peerDisplayName: peerAcc ? (peerAcc.displayName || peerAcc.username) : username,
-      messages: [], unreadCount: 0, lastActivity: Date.now(), timeLabel: '', pinned: false,
-      participants: [currentUser.username.toLowerCase(), username.toLowerCase()]
+      id,
+      isGroup: false,
+      isServer: false,
+      type: 'dm',
+      participants: [myUid, peerUid],
+      messages: [],
+      unreadCount: 0,
+      lastActivity: Date.now(),
+      pinned: false,
+      call: null
     };
     conversations.push(conv);
-    persistUserData();
+    convMessages[id] = [];
   }
-  subscribeConversation(id);
+  if (firebaseReady) {
+    const snap = await getDoc(doc(db, COL_CONV, id));
+    if (!snap.exists()) {
+      await setDoc(doc(db, COL_CONV, id), {
+        id,
+        type: 'dm',
+        isGroup: false,
+        isServer: false,
+        participants: [myUid, peerUid],
+        messages: [],
+        lastActivity: Date.now(),
+        updatedAt: Date.now()
+      });
+    }
+  }
   switchTab('chats');
   openConversation(id);
 }
-window.startDmWithFriend = startDmWithFriend;
+window.startDmWithFriendUid = startDmWithFriendUid;
 
-/* ============ Back button in chat ============ */
+/* ============ Back button & header clicks ============ */
 $('backFromChatBtn').addEventListener('click', () => {
   chatRoomScreen.classList.add('hidden');
   mainScreen.classList.remove('hidden');
@@ -2420,20 +2536,24 @@ $('chatRoomHeaderProfileBtn').addEventListener('click', () => {
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) return;
   if (conv.isServer) { openServerProfile(conv.id); return; }
-  if (!conv.isGroup && conv.peerUsername) openProfile(conv.peerUsername);
-  else if (conv.isGroup) openServerProfile(conv.id);
+  if (!conv.isGroup) {
+    const peerUid = getDmPeerUid(conv);
+    if (peerUid) openProfile(peerUid);
+  } else {
+    openServerProfile(conv.id);
+  }
 });
 
 $('chatMyProfileBtn').addEventListener('click', () => {
-  if (currentUser) openProfile(currentUser.username);
+  if (currentUser) openProfile(currentUser.uid);
 });
 
-/* ============ Notifications ============ */
+/* ============ Notifications (from notifications_v4) ============ */
 function renderNotifications() {
   const list = $('notifList');
   const badge = $('notifBadge');
   if (!list || !badge) return;
-  const notifs = userSettings.notifications || [];
+  const notifs = _myNotifications || [];
   const unread = notifs.filter(n => !n.read).length;
   if (unread > 0) { badge.textContent = unread > 99 ? '99+' : unread; badge.classList.remove('hidden'); }
   else badge.classList.add('hidden');
@@ -2451,14 +2571,12 @@ function renderNotifications() {
     </button>
   `).join('');
   list.querySelectorAll('[data-notif-id]').forEach(btn => {
-    btn.addEventListener('click', () => {
+    btn.addEventListener('click', async () => {
       const id = btn.getAttribute('data-notif-id');
       const n = notifs.find(x => x.id === id);
       if (n) {
-        n.read = true;
-        persistUserData();
-        renderNotifications();
-        if (n.from) openProfile(n.from);
+        if (firebaseReady) updateDoc(doc(db, COL_NOTIFS, id), { read: true }).catch(()=>{});
+        if (n.fromUid) openProfile(n.fromUid);
       }
     });
   });
@@ -2469,10 +2587,11 @@ $('notifBtn').addEventListener('click', (e) => {
   $('notifDropdown').classList.toggle('hidden');
   renderNotifications();
 });
-$('clearNotifBtn').addEventListener('click', () => {
-  userSettings.notifications = (userSettings.notifications || []).map(n => ({ ...n, read: true }));
-  persistUserData();
-  renderNotifications();
+$('clearNotifBtn').addEventListener('click', async () => {
+  if (!firebaseReady || !_myNotifications.length) return;
+  const promises = _myNotifications.filter(n => !n.read).map(n => updateDoc(doc(db, COL_NOTIFS, n.id), { read: true }).catch(()=>{}));
+  await Promise.all(promises);
+  showToast('Marked all read');
 });
 document.addEventListener('click', (e) => {
   const dd = $('notifDropdown');
@@ -2481,7 +2600,7 @@ document.addEventListener('click', (e) => {
   dd.classList.add('hidden');
 });
 
-/* ============ Servers ============ */
+/* ============ Servers (both sides sync reliably) ============ */
 function renderServersFloating() {
   const grid = $('serversFloatingGrid');
   if (!grid) return;
@@ -2525,7 +2644,7 @@ function openServerScreen(serverId) {
       } else {
         $('serverAvatarPreview').textContent = getInitials(conv.name || '?');
       }
-      (conv.participants || []).forEach(p => draftServerParticipants.add(String(p).toLowerCase()));
+      (conv.participants || []).forEach(p => draftServerParticipants.add(p));
       $('editServerExtras').classList.remove('hidden');
       $('editServerExtras').classList.add('flex');
       renderServerMembers(conv);
@@ -2544,47 +2663,51 @@ $('closeServerScreenBtn').addEventListener('click', () => {
 
 function renderServerAddPeopleList() {
   const list = $('serverAddPeopleList');
-  if (!list) return;
-  const friends = (userSettings.friends || []).filter(u => findAccount(u));
-  if (friends.length === 0) {
+  if (!list || !currentUser) return;
+  const myUid = currentUser.uid;
+  // Show all friends + any existing participants (non-friends) so editing never drops anyone
+  const uids = new Set();
+  (userSettings.friends || []).forEach(u => { if (findAccountByUid(u)) uids.add(u); });
+  draftServerParticipants.forEach(u => { if (u !== myUid && findAccountByUid(u)) uids.add(u); });
+
+  if (uids.size === 0) {
     list.innerHTML = '<div class="text-xs text-zinc-500">Add friends first</div>';
     return;
   }
-  list.innerHTML = friends.map(u => {
-    const acc = findAccount(u);
-    const blob = readUserBlob(u);
-    const name = blob?.settings.displayName || acc?.displayName || u;
-    const checked = draftServerParticipants.has(u.toLowerCase());
+  list.innerHTML = Array.from(uids).map(uid => {
+    const acc = findAccountByUid(uid);
+    if (!acc) return '';
+    const name = acc.displayName || acc.username;
+    const checked = draftServerParticipants.has(uid);
     return `<label class="flex items-center gap-2 py-1 cursor-pointer">
-      <input type="checkbox" data-add-person="${escapeHtml(acc.username)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-[#007aff]">
+      <input type="checkbox" data-add-person-uid="${escapeHtml(uid)}" ${checked ? 'checked' : ''} class="w-4 h-4 accent-[#007aff]">
       <span class="text-[13px]">${escapeHtml(name)}</span>
       <span class="text-[11px] text-zinc-500">@${escapeHtml(acc.username)}</span>
     </label>`;
   }).join('');
-  list.querySelectorAll('[data-add-person]').forEach(cb => {
+  list.querySelectorAll('[data-add-person-uid]').forEach(cb => {
     cb.addEventListener('change', () => {
-      const username = cb.getAttribute('data-add-person');
-      if (cb.checked) draftServerParticipants.add(username.toLowerCase());
-      else draftServerParticipants.delete(username.toLowerCase());
+      const uid = cb.getAttribute('data-add-person-uid');
+      if (cb.checked) draftServerParticipants.add(uid);
+      else draftServerParticipants.delete(uid);
     });
   });
 }
 
 function renderServerMembers(conv) {
   const list = $('serverMembersManageList');
-  if (!list) return;
-  const myKey = currentUser.username.toLowerCase();
-  const members = (conv.participants || []).filter(u => u && u !== myKey);
+  if (!list || !currentUser) return;
+  const myUid = currentUser.uid;
+  const members = (conv.participants || []).filter(u => u && u !== myUid);
   if (members.length === 0) {
     list.innerHTML = '<div class="text-xs text-zinc-500">No other members</div>';
     return;
   }
-  list.innerHTML = members.map(u => {
-    const acc = findAccount(u);
-    const blob = readUserBlob(u);
-    const name = blob?.settings.displayName || acc?.displayName || u;
+  list.innerHTML = members.map(uid => {
+    const acc = findAccountByUid(uid);
+    const name = acc?.displayName || acc?.username || uid;
     return `<div class="flex items-center justify-between py-1">
-      <span class="text-[13px]">${escapeHtml(name)} <span class="text-[11px] text-zinc-500">@${escapeHtml(u)}</span></span>
+      <span class="text-[13px]">${escapeHtml(name)} <span class="text-[11px] text-zinc-500">@${escapeHtml(acc?.username || uid)}</span></span>
     </div>`;
   }).join('');
 }
@@ -2606,37 +2729,76 @@ $('removeServerPicBtn').addEventListener('click', () => {
 });
 
 $('saveServerBtn').addEventListener('click', async () => {
+  if (!currentUser) return;
   const name = $('serverNameInput').value.trim();
   if (!name) { showToast('Enter a server name'); return; }
-  const myKey = currentUser.username.toLowerCase();
-  const participantsSet = new Set([...draftServerParticipants].map(p => String(p).toLowerCase()));
-  participantsSet.add(myKey);
+  const myUid = currentUser.uid;
+  const participantsSet = new Set([...draftServerParticipants]);
+  participantsSet.add(myUid);
   const participants = Array.from(participantsSet);
+
   if (editingServerId) {
     const conv = conversations.find(c => c.id === editingServerId);
     if (!conv) return;
+    const oldParticipants = new Set(conv.participants || []);
+    const newlyAdded = participants.filter(u => !oldParticipants.has(u) && u !== myUid);
+
+    if (firebaseReady) {
+      await setDoc(doc(db, COL_CONV, editingServerId), {
+        name,
+        avatarDataUrl: selectedServerAvatarDataUrl || conv.avatarDataUrl || '',
+        participants,
+        updatedAt: Date.now(),
+        lastActivity: Date.now()
+      }, { merge: true });
+    }
     conv.name = name;
     if (selectedServerAvatarDataUrl) conv.avatarDataUrl = selectedServerAvatarDataUrl;
     conv.participants = participants;
-    await writeSharedMessages(conv, convMessages[conv.id] || []);
-    persistUserData();
+
+    newlyAdded.forEach(uid => {
+      pushNotificationToUser(uid, { type: 'server_add', text: `@${currentUser.username} added you to server "${name}"` });
+    });
     showToast('Server updated');
   } else {
-    const id = 'srv_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    const id = 'srv_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
     const conv = {
-      id, isGroup: true, isServer: true,
-      name, avatarDataUrl: selectedServerAvatarDataUrl,
-      owner: currentUser.username, participants,
-      messages: [], lastActivity: Date.now(), unreadCount: 0,
-      banned: [], joinRequests: [], timeouts: {},
+      id,
+      isGroup: true,
+      isServer: true,
+      type: 'server',
+      name,
+      avatarDataUrl: selectedServerAvatarDataUrl || '',
+      ownerUid: myUid,
+      ownerUsername: currentUser.username,
+      participants,
+      messages: [],
+      unreadCount: 0,
+      lastActivity: Date.now(),
+      call: null,
       _justCreated: Date.now()
     };
-    await ensureSharedConversation(id, participants, { type: 'server', name, owner: currentUser.username, avatarDataUrl: selectedServerAvatarDataUrl });
-    await writeSharedMessages(conv, []);
+    if (firebaseReady) {
+      await setDoc(doc(db, COL_CONV, id), {
+        id,
+        isGroup: true,
+        isServer: true,
+        type: 'server',
+        name,
+        avatarDataUrl: selectedServerAvatarDataUrl || '',
+        ownerUid: myUid,
+        ownerUsername: currentUser.username,
+        participants,
+        messages: [],
+        lastActivity: Date.now(),
+        updatedAt: Date.now()
+      });
+    }
     if (!conversations.some(c => c.id === id)) conversations.push(conv);
-    if (!convMessages[id]) convMessages[id] = [];
-    persistUserData();
-    subscribeConversation(id);
+    convMessages[id] = [];
+    participants.filter(u => u !== myUid).forEach(uid => {
+      pushNotificationToUser(uid, { type: 'server_add', text: `@${currentUser.username} added you to server "${name}"` });
+    });
     showToast('Server created');
   }
   serverScreen.classList.add('hidden');
@@ -2654,18 +2816,17 @@ $('deleteServerBtn').addEventListener('click', async () => {
   if (!editingServerId || !currentUser) return;
   const conv = conversations.find(c => c.id === editingServerId);
   if (!conv) return;
-  if (conv.owner !== currentUser.username) { showToast('Only the owner can delete'); return; }
-  try { await deleteDoc(doc(db, COL_CONV, editingServerId)); } catch(e){}
+  if (conv.ownerUid !== currentUser.uid) { showToast('Only the owner can delete'); return; }
+  if (firebaseReady) {
+    await deleteDoc(doc(db, COL_CONV, editingServerId)).catch(()=>{});
+  }
   conversations = conversations.filter(c => c.id !== editingServerId);
   delete convMessages[editingServerId];
-  const unsub = sharedConvUnsubs.get(editingServerId);
-  if (unsub) { try { unsub(); } catch(e){} sharedConvUnsubs.delete(editingServerId); }
   if (activeConversationId === editingServerId) {
     chatRoomScreen.classList.add('hidden');
     mainScreen.classList.remove('hidden');
     activeConversationId = null;
   }
-  persistUserData();
   showToast('Server deleted');
   editingServerId = null;
   serverScreen.classList.add('hidden');
@@ -2675,22 +2836,20 @@ $('deleteServerBtn').addEventListener('click', async () => {
 
 $('leaveServerBtn').addEventListener('click', async () => {
   if (!editingServerId || !currentUser) return;
-  const conv = conversations.find(c => c.id === editingServerId);
-  if (!conv) return;
-  const myKey = currentUser.username.toLowerCase();
+  const myUid = currentUser.uid;
+  if (firebaseReady) {
+    await updateDoc(doc(db, COL_CONV, editingServerId), {
+      participants: arrayRemove(myUid),
+      updatedAt: Date.now()
+    }).catch(e => console.warn('leave failed:', e));
+  }
   conversations = conversations.filter(c => c.id !== editingServerId);
   delete convMessages[editingServerId];
-  const unsub = sharedConvUnsubs.get(editingServerId);
-  if (unsub) { try { unsub(); } catch(e){} sharedConvUnsubs.delete(editingServerId); }
   if (activeConversationId === editingServerId) {
     chatRoomScreen.classList.add('hidden');
     mainScreen.classList.remove('hidden');
     activeConversationId = null;
   }
-  persistUserData();
-  try {
-    await updateDoc(doc(db, COL_CONV, editingServerId), { participants: arrayRemove(myKey) });
-  } catch(e) { console.warn('leave server write failed:', e); }
   showToast('Left server');
   editingServerId = null;
   serverScreen.classList.add('hidden');
@@ -2708,21 +2867,27 @@ function openServerProfile(serverId) {
   else picEl.textContent = getInitials(conv.name || 'S');
   $('srvProfileName').textContent = conv.name || 'Server';
   $('srvProfileMeta').textContent = (conv.participants?.length || 0) + ' members';
-  const isOwner = conv.owner === currentUser.username;
+  const isOwner = conv.ownerUid === currentUser?.uid;
   $('srvProfileChangePicBtn').classList.toggle('hidden', !isOwner);
   $('srvProfileEditBtn').classList.toggle('hidden', !isOwner);
   const membersEl = $('srvProfileMembersList');
-  membersEl.innerHTML = (conv.participants || []).map(u => {
-    const acc = findAccount(u);
-    const blob = readUserBlob(u);
-    const name = blob?.settings.displayName || acc?.displayName || u;
-    const avatar = blob?.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[10px] font-bold">${getInitials(name)}</span>`;
-    return `<div class="flex items-center gap-2 py-1">
+  membersEl.innerHTML = (conv.participants || []).map(uid => {
+    const acc = findAccountByUid(uid);
+    const name = acc?.displayName || acc?.username || uid;
+    const avatar = acc?.avatarDataUrl ? `<img src="${acc.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[10px] font-bold">${getInitials(name)}</span>`;
+    return `<div class="flex items-center gap-2 py-1 cursor-pointer" data-srv-member-uid="${escapeHtml(uid)}">
       <div class="avatar-circle w-7 h-7 rounded-full bg-black/10 dark:bg-white/10">${avatar}</div>
       <span class="text-[12.5px]">${escapeHtml(name)}</span>
-      ${u === conv.owner ? '<span class="text-[10px] text-[#007aff] font-bold">Owner</span>' : ''}
+      ${uid === conv.ownerUid ? '<span class="text-[10px] text-[#007aff] font-bold">Owner</span>' : ''}
     </div>`;
   }).join('');
+  membersEl.querySelectorAll('[data-srv-member-uid]').forEach(row => {
+    row.addEventListener('click', () => {
+      const uid = row.getAttribute('data-srv-member-uid');
+      serverProfileModal.classList.add('hidden');
+      openProfile(uid);
+    });
+  });
   serverProfileModal.classList.remove('hidden');
 }
 $('closeServerProfileBtn').addEventListener('click', () => { serverProfileModal.classList.add('hidden'); viewingServerProfileId = null; });
@@ -2736,8 +2901,9 @@ $('srvProfilePicInput').addEventListener('change', async (e) => {
   const conv = conversations.find(c => c.id === viewingServerProfileId);
   if (!conv) return;
   conv.avatarDataUrl = dataUrl;
-  await writeSharedMessages(conv, convMessages[conv.id] || []);
-  persistUserData();
+  if (firebaseReady) {
+    await setDoc(doc(db, COL_CONV, conv.id), { avatarDataUrl: dataUrl, updatedAt: Date.now() }, { merge: true });
+  }
   openServerProfile(viewingServerProfileId);
   showToast('Server picture updated');
 });
@@ -2747,27 +2913,28 @@ $('chatRoomAddMembersIconBtn').addEventListener('click', () => {
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) return;
   const list = $('groupAddFriendsList');
-  const friends = (userSettings.friends || []).filter(u => findAccount(u) && !(conv.participants || []).includes(u.toLowerCase()));
+  const friends = (userSettings.friends || []).filter(uid => findAccountByUid(uid) && !(conv.participants || []).includes(uid));
   if (friends.length === 0) {
     list.innerHTML = '<div class="text-xs text-zinc-500 text-center py-4">No friends to add</div>';
   } else {
-    list.innerHTML = friends.map(u => {
-      const acc = findAccount(u);
-      const blob = readUserBlob(u);
-      const name = blob?.settings.displayName || acc?.displayName || u;
+    list.innerHTML = friends.map(uid => {
+      const acc = findAccountByUid(uid);
+      const name = acc?.displayName || acc?.username || uid;
       return `<div class="flex items-center justify-between py-1.5">
-        <span class="text-[13px]">${escapeHtml(name)} <span class="text-[11px] text-zinc-500">@${escapeHtml(u)}</span></span>
-        <button type="button" data-add-to-group="${escapeHtml(acc.username)}" class="btn-press px-3 py-1 rounded-lg bg-[#007aff] text-white text-xs font-semibold">Add</button>
+        <span class="text-[13px]">${escapeHtml(name)} <span class="text-[11px] text-zinc-500">@${escapeHtml(acc?.username || '')}</span></span>
+        <button type="button" data-add-group-uid="${escapeHtml(uid)}" class="btn-press px-3 py-1 rounded-lg bg-[#007aff] text-white text-xs font-semibold">Add</button>
       </div>`;
     }).join('');
-    list.querySelectorAll('[data-add-to-group]').forEach(btn => {
+    list.querySelectorAll('[data-add-group-uid]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const username = btn.getAttribute('data-add-to-group');
-        if (!conv.participants.includes(username.toLowerCase())) {
-          conv.participants.push(username.toLowerCase());
-          await writeSharedMessages(conv, convMessages[conv.id] || []);
-          persistUserData();
-          showToast(`Added @${username}`);
+        const uid = btn.getAttribute('data-add-group-uid');
+        if (!conv.participants.includes(uid)) {
+          conv.participants.push(uid);
+          if (firebaseReady) {
+            await updateDoc(doc(db, COL_CONV, conv.id), { participants: arrayUnion(uid), updatedAt: Date.now() }).catch(()=>{});
+          }
+          pushNotificationToUser(uid, { type: 'server_add', text: `@${currentUser.username} added you to "${conv.name || 'Group'}"` });
+          showToast(`Added @${findAccountByUid(uid)?.username || 'user'}`);
         }
         $('groupAddFriendsModal').classList.add('hidden');
       });
@@ -2784,7 +2951,6 @@ $('chatPinConvBtn').addEventListener('click', () => {
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) return;
   conv.pinned = !conv.pinned;
-  persistUserData();
   renderConversationList();
   $('chatSettingsModal').classList.add('hidden');
   showToast(conv.pinned ? 'Pinned to favorites' : 'Unpinned');
@@ -2794,7 +2960,7 @@ $('chatPinMsgBtn').addEventListener('click', () => {
   $('chatSettingsModal').classList.add('hidden');
 });
 
-/* ============ Calls ============ */
+/* ============ Calls (auto cleanup & both sides) ============ */
 $('chatStartCallBtn').addEventListener('click', () => startCall(false));
 $('joinCallBtn').addEventListener('click', () => {
   if (joinCallBannerMode === 'rejoin') {
@@ -2819,42 +2985,68 @@ $('callCamBtn').addEventListener('click', () => {
   $('callCamBtn').classList.toggle('bg-red-600', !callCamEnabled);
 });
 
+async function writeCallOnly(conv) {
+  if (!firebaseReady || !conv) return;
+  try {
+    await setDoc(doc(db, COL_CONV, conv.id), {
+      call: conv.call || null,
+      updatedAt: Date.now()
+    }, { merge: true });
+  } catch(e) {}
+}
+
 async function startCall(isJoining = false) {
   if (!activeConversationId || !currentUser) return;
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) return;
-  if (activeCallConvId) endCallLocal();
-  activeCallConvId = activeConversationId;
-  const myKey = currentUser.username.toLowerCase();
+  if (activeCallConvId && activeCallConvId !== conv.id) endCallLocal();
+  activeCallConvId = conv.id;
+  const myUid = currentUser.uid;
+
   if (isJoining && conv.call && Array.isArray(conv.call.participants)) {
-    if (!conv.call.participants.includes(myKey)) conv.call.participants.push(myKey);
+    if (!conv.call.participants.includes(myUid)) conv.call.participants.push(myUid);
   } else {
-    conv.call = { by: currentUser.username, startedAt: Date.now(), participants: [myKey] };
+    conv.call = {
+      byUid: myUid,
+      byUsername: currentUser.username,
+      startedAt: Date.now(),
+      participants: [myUid]
+    };
   }
   callStartedAt = conv.call.startedAt || Date.now();
   $('joinCallBanner').classList.add('hidden');
+
   try {
     localCallStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
     callCamEnabled = true;
   } catch (e) {
-    try { localCallStream = await navigator.mediaDevices.getUserMedia({ audio: true }); callCamEnabled = false; }
-    catch (e2) { showToast('Camera/mic unavailable'); return; }
+    try {
+      localCallStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      callCamEnabled = false;
+    } catch (e2) {
+      showToast('Camera/mic unavailable');
+      conv.call = null;
+      writeCallOnly(conv);
+      activeCallConvId = null;
+      return;
+    }
   }
   callMicEnabled = true;
-  $('callTitle').textContent = 'Call — ' + getConversationTitle(conv);
+  $('callTitle').textContent = 'Call — ' + (conv.name || getDmPeerAccount(conv)?.displayName || 'Chat');
   $('callTimer').textContent = '00:00';
   $('callOverlay').classList.remove('hidden');
   $('callMicBtn').classList.remove('bg-red-600');
   $('callCamBtn').classList.remove('bg-red-600');
   renderCallGrid();
+
   clearInterval(callTimerInterval);
   callTimerInterval = setInterval(() => {
     const s = Math.floor((Date.now() - callStartedAt) / 1000);
     const m = Math.floor(s / 60);
     $('callTimer').textContent = String(m).padStart(2,'0') + ':' + String(s % 60).padStart(2,'0');
   }, 1000);
-  await writeSharedMessages(conv, convMessages[conv.id] || []);
-  persistUserData();
+
+  await writeCallOnly(conv);
 }
 
 function renderCallGrid() {
@@ -2876,7 +3068,7 @@ function renderCallGrid() {
     grid.appendChild(wrap);
   } else {
     grid.innerHTML = `<div class="relative bg-zinc-800 rounded-2xl overflow-hidden aspect-video flex items-center justify-center">
-      <div class="text-2xl font-bold">${getInitials(userSettings.displayName || currentUser.username)}</div>
+      <div class="text-2xl font-bold">${getInitials(currentAccount?.displayName || currentUser?.username || '?')}</div>
     </div>`;
   }
 }
@@ -2894,44 +3086,41 @@ function endCallLocal() {
   if (activeCallConvId && currentUser) {
     const conv = conversations.find(c => c.id === activeCallConvId);
     if (conv && conv.call) {
-      const myKey = currentUser.username.toLowerCase();
-      conv.call.participants = (conv.call.participants || []).filter(p => p !== myKey);
+      const myUid = currentUser.uid;
+      conv.call.participants = (conv.call.participants || []).filter(p => p !== myUid);
       if (conv.call.participants.length === 0) conv.call = null;
-      writeSharedMessages(conv, convMessages[conv.id] || []).catch(()=>{});
+      writeCallOnly(conv);
     }
     activeCallConvId = null;
   }
 }
 
-/* Call banner + cleanup interval */
+/* Banner + auto turn off mic/cam when call ends remotely */
 setInterval(() => {
   const banner = $('joinCallBanner');
   if (!banner) return;
   if (!activeConversationId || chatRoomScreen.classList.contains('hidden') || !currentUser) {
     banner.classList.add('hidden');
+    if (activeCallConvId) endCallLocal();
     return;
   }
   const conv = conversations.find(c => c.id === activeConversationId);
   if (!conv) { banner.classList.add('hidden'); return; }
-  const myKey = currentUser.username.toLowerCase();
+  const myUid = currentUser.uid;
   let call = conv.call;
-  if (call && (!call.by || !Array.isArray(call.participants))) {
-    call = null;
-    conv.call = null;
-    writeSharedMessages(conv, convMessages[conv.id] || []).catch(()=>{});
+  if (call && (!call.byUid || !Array.isArray(call.participants))) {
+    call = null; conv.call = null; writeCallOnly(conv);
   }
   if (call) {
-    const starterAcc = findAccount(call.by);
-    const starterOnline = starterAcc && starterAcc.online;
+    const starterAcc = findAccountByUid(call.byUid);
+    const starterOnline = starterAcc?.online;
     const age = Date.now() - (call.startedAt || 0);
-    if ((!starterOnline && age > 30000) || age > 2 * 60 * 60 * 1000) {
-      conv.call = null;
-      call = null;
-      writeSharedMessages(conv, convMessages[conv.id] || []).catch(()=>{});
+    if ((!starterOnline && age > 20000) || age > 2 * 60 * 60 * 1000) {
+      conv.call = null; call = null; writeCallOnly(conv);
     }
   }
   if (call && call.participants.length > 0) {
-    const inCall = call.participants.includes(myKey);
+    const inCall = call.participants.includes(myUid);
     if (inCall) {
       if ($('callOverlay').classList.contains('hidden')) {
         banner.classList.remove('hidden');
@@ -2943,7 +3132,7 @@ setInterval(() => {
       }
     } else {
       banner.classList.remove('hidden');
-      $('joinCallBannerText').textContent = `@${call.by} started a call`;
+      $('joinCallBannerText').textContent = `@${call.byUsername || 'Someone'} started a call`;
       $('joinCallBtn').textContent = 'Join Call';
       joinCallBannerMode = 'join';
     }
@@ -2953,10 +3142,10 @@ setInterval(() => {
   if (activeCallConvId) {
     const callConv = conversations.find(c => c.id === activeCallConvId);
     if (!callConv || !callConv.call || !Array.isArray(callConv.call.participants) || callConv.call.participants.length === 0) {
-      endCallLocal();
+      endCallLocal(); // Stops mic/camera automatically when no one is on call
     }
   }
-}, 1500);
+}, 1200);
 
 /* ============ Search ============ */
 $('openSearchBtn').addEventListener('click', () => {
@@ -2977,21 +3166,32 @@ function renderSearchResults(query) {
   if (!list) return;
   const q = (query || '').trim().toLowerCase();
   let results = conversations.filter(c => !c.isServer && !c.isGroup);
-  if (q) results = results.filter(c => (c.peerUsername || '').toLowerCase().includes(q));
+  if (q) {
+    results = results.filter(c => {
+      const peer = getDmPeerAccount(c);
+      return (peer?.username || '').toLowerCase().includes(q) || (peer?.displayName || '').toLowerCase().includes(q);
+    });
+  }
   if (results.length === 0) {
     list.innerHTML = '<div class="text-center text-xs text-zinc-500 py-8">No results</div>';
     return;
   }
   list.innerHTML = results.map(c => {
-    const acc = findAccount(c.peerUsername);
-    const blob = acc ? readUserBlob(acc.username) : null;
-    const name = blob?.settings.displayName || acc?.displayName || c.peerUsername || 'Chat';
-    const avatar = blob?.settings.avatarDataUrl ? `<img src="${blob.settings.avatarDataUrl}" class="w-full h-full object-cover">` : `<span class="text-[12px] font-bold">${getInitials(name)}</span>`;
+    const peer = getDmPeerAccount(c);
+    const name = peer?.displayName || peer?.username || 'Chat';
+    const av = avatarWithStatusHtml({
+      avatarDataUrl: peer?.avatarDataUrl || '',
+      name,
+      sizeClass: 'w-10 h-10',
+      textSize: 'text-[12px]',
+      online: !!peer?.online,
+      showDot: true
+    });
     return `<button type="button" data-search-conv="${escapeHtml(c.id)}" class="chat-row-item text-left">
-      <div class="avatar-circle w-10 h-10 rounded-full bg-black/5 dark:bg-white/10">${avatar}</div>
+      ${av}
       <div class="min-w-0">
         <div class="text-[13.5px] font-semibold truncate">${escapeHtml(name)}</div>
-        <div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(c.peerUsername || '')}</div>
+        <div class="text-[11px] text-zinc-500 truncate">@${escapeHtml(peer?.username || '')}</div>
       </div>
     </button>`;
   }).join('');
@@ -3032,30 +3232,33 @@ function openSubSettings(section) {
 }
 
 function syncProfileSettingsUI() {
-  if (!currentUser) return;
-  const name = userSettings.displayName || currentUser.username;
+  if (!currentUser || !currentAccount) return;
+  const name = currentAccount.displayName || currentUser.username;
   $('settingsProfileName').textContent = name;
   $('settingsProfileHandle').textContent = '@' + currentUser.username;
-  $('settingsProfileBio').textContent = userSettings.bio || 'No bio yet.';
+  $('settingsProfileBio').textContent = currentAccount.bio || 'No bio yet.';
   const img = $('settingsProfileImg'), init = $('settingsProfileInitials');
-  if (userSettings.avatarDataUrl) { img.src = userSettings.avatarDataUrl; img.classList.remove('hidden'); init.classList.add('hidden'); }
-  else { img.classList.add('hidden'); init.classList.remove('hidden'); init.textContent = getInitials(name); }
+  if (currentAccount.avatarDataUrl) {
+    img.src = currentAccount.avatarDataUrl; img.classList.remove('hidden'); init.classList.add('hidden');
+  } else {
+    img.classList.add('hidden'); init.classList.remove('hidden'); init.textContent = getInitials(name);
+  }
   const accAvatar = $('accAvatarPreview');
   if (accAvatar) {
-    if (userSettings.avatarDataUrl) accAvatar.innerHTML = `<img src="${userSettings.avatarDataUrl}" class="w-full h-full object-cover">`;
+    if (currentAccount.avatarDataUrl) accAvatar.innerHTML = `<img src="${currentAccount.avatarDataUrl}" class="w-full h-full object-cover">`;
     else accAvatar.textContent = getInitials(name);
   }
   const unEl = $('accUsernameInput'); if (unEl) unEl.value = currentUser.username;
-  const dnEl = $('accDisplayNameInput'); if (dnEl) dnEl.value = userSettings.displayName || '';
-  const bioEl = $('accBioInput'); if (bioEl) bioEl.value = userSettings.bio || '';
-  const vis = userSettings.visibility || {};
+  const dnEl = $('accDisplayNameInput'); if (dnEl) dnEl.value = currentAccount.displayName || '';
+  const bioEl = $('accBioInput'); if (bioEl) bioEl.value = currentAccount.bio || '';
+  const vis = userSettings?.visibility || {};
   if ($('visFriendsCheck')) $('visFriendsCheck').checked = vis.friends !== false;
   if ($('visFollowersCheck')) $('visFollowersCheck').checked = vis.followers !== false;
   if ($('visFollowingCheck')) $('visFollowingCheck').checked = vis.following !== false;
-  const isDark = userSettings.theme === 'dark';
+  const isDark = (userSettings?.theme || 'dark') === 'dark';
   if ($('schemeLightCard')) $('schemeLightCard').className = isDark ? 'btn-press w-full p-3 rounded-2xl bg-white text-zinc-900 border border-black/15 text-left font-semibold text-xs' : 'btn-press w-full p-3 rounded-2xl bg-white text-zinc-900 border-2 border-[#007aff] text-left font-semibold text-xs';
   if ($('schemeDarkCard')) $('schemeDarkCard').className = isDark ? 'btn-press w-full p-3 rounded-2xl bg-black text-white border-2 border-[#007aff] text-left font-semibold text-xs' : 'btn-press w-full p-3 rounded-2xl bg-black text-white border border-black/15 text-left font-semibold text-xs';
-  const reqCount = (userSettings.friendRequestsReceived || []).filter(u => findAccount(u)).length;
+  const reqCount = _friendsReqIncoming.length;
   const badge = $('requestsBadge');
   if (badge) { if (reqCount > 0) { badge.textContent = reqCount; badge.classList.remove('hidden'); } else badge.classList.add('hidden'); }
   renderLogoHeader();
@@ -3065,33 +3268,36 @@ function syncProfileSettingsUI() {
 
 function renderAddedAccounts() {
   const container = $('addedAccountsList');
-  if (!container) return;
-  const accounts = getAddedAccounts();
-  if (accounts.length <= 1) { container.innerHTML = ''; return; }
+  if (!container || !currentUser) return;
+  const uids = getAddedAccounts().filter(uid => uid !== currentUser.uid);
+  if (uids.length === 0) { container.innerHTML = ''; return; }
   container.innerHTML = `<div class="text-xs font-semibold text-zinc-500 mb-1">Switch Account</div>` +
-    accounts.filter(u => currentUser && u.toLowerCase() !== currentUser.username.toLowerCase()).map(u => {
-      const acc = findAccount(u);
-      const name = acc ? (acc.displayName || acc.username) : u;
-      return `<button type="button" data-switch-acc="${escapeHtml(u)}" class="btn-press w-full px-3 py-2.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-between text-left">
-        <span class="text-[13px] font-semibold">@${escapeHtml(u)}</span>
+    uids.map(uid => {
+      const acc = findAccountByUid(uid);
+      const name = acc ? (acc.displayName || acc.username) : uid;
+      const handle = acc ? ('@' + acc.username) : uid;
+      return `<button type="button" data-switch-uid="${escapeHtml(uid)}" class="btn-press w-full px-3 py-2.5 rounded-xl bg-black/[0.04] dark:bg-white/[0.06] flex items-center justify-between text-left">
+        <span class="text-[13px] font-semibold">${escapeHtml(handle)}</span>
         <span class="text-[11px] text-zinc-500">${escapeHtml(name)}</span>
       </button>`;
     }).join('');
-  container.querySelectorAll('[data-switch-acc]').forEach(btn => {
+  container.querySelectorAll('[data-switch-uid]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const u = btn.getAttribute('data-switch-acc');
-      settingsScreen.classList.add('hidden'); mainScreen.classList.remove('hidden');
-      switchAccountTo(u);
+      const uid = btn.getAttribute('data-switch-uid');
+      settingsSubScreen.classList.add('hidden');
+      switchAccountTo(uid);
     });
   });
 }
 
 /* Theme cards */
 $('schemeLightCard').addEventListener('click', () => {
+  if (!userSettings) return;
   userSettings.theme = 'light';
   applyUserSettings(); persistUserData(); syncProfileSettingsUI();
 });
 $('schemeDarkCard').addEventListener('click', () => {
+  if (!userSettings) return;
   userSettings.theme = 'dark';
   applyUserSettings(); persistUserData(); syncProfileSettingsUI();
 });
@@ -3103,32 +3309,38 @@ $('accPhotoInput').addEventListener('change', async (e) => {
   const dataUrl = await compressImage(file, 400, 0.8);
   e.target.value = '';
   if (!dataUrl) { showToast('Could not process image'); return; }
-  userSettings.avatarDataUrl = dataUrl;
-  persistUserData(); syncProfileSettingsUI();
+  await persistPublicAccountPatch({ avatarDataUrl: dataUrl });
+  syncProfileSettingsUI();
   showToast('Photo updated');
 });
-$('accSaveDisplayNameBtn').addEventListener('click', () => {
+$('accSaveDisplayNameBtn').addEventListener('click', async () => {
   const name = $('accDisplayNameInput').value.trim();
   if (name.length < 2) { showToast('Display name too short'); return; }
-  userSettings.displayName = name;
-  persistUserData(); syncProfileSettingsUI();
+  await persistPublicAccountPatch({ displayName: name });
+  syncProfileSettingsUI();
   showToast('Display name saved');
 });
 $('accBioInput').addEventListener('input', () => {
-  userSettings.bio = $('accBioInput').value;
-  persistUserData();
+  const bio = $('accBioInput').value;
+  persistPublicAccountPatch({ bio }).catch(()=>{});
+  if (currentUser && currentAccount) {
+    $('settingsProfileBio').textContent = bio || 'No bio yet.';
+  }
 });
 $('visFriendsCheck').addEventListener('change', () => {
+  if (!userSettings) return;
   userSettings.visibility = userSettings.visibility || {};
   userSettings.visibility.friends = $('visFriendsCheck').checked;
   persistUserData();
 });
 $('visFollowersCheck').addEventListener('change', () => {
+  if (!userSettings) return;
   userSettings.visibility = userSettings.visibility || {};
   userSettings.visibility.followers = $('visFollowersCheck').checked;
   persistUserData();
 });
 $('visFollowingCheck').addEventListener('change', () => {
+  if (!userSettings) return;
   userSettings.visibility = userSettings.visibility || {};
   userSettings.visibility.following = $('visFollowingCheck').checked;
   persistUserData();
@@ -3140,23 +3352,63 @@ $('secLogoutBtn').addEventListener('click', () => {
   settingsScreen.classList.add('hidden');
   signOut();
 });
+
 $('deleteAccountBtn').addEventListener('click', async () => {
-  if (!currentUser) return;
+  if (!currentUser || !currentAccount) return;
   const pw = $('deleteAccPasswordInput').value;
   if (!pw) { showToast('Enter your password'); return; }
   const h = await hashPassword(pw);
-  if (h !== currentAccount?.passwordHash) { showToast('Incorrect password'); return; }
+  if (h !== currentAccount.passwordHash) { showToast('Incorrect password'); return; }
+  const myUid = currentUser.uid;
+  const usernameLower = currentUser.username.toLowerCase();
   try {
     if (firebaseReady) {
-      await deleteDoc(doc(db, COL_ACCOUNTS, currentUser.username.toLowerCase()));
-      await deleteDoc(doc(db, COL_USERDATA, currentUser.username.toLowerCase()));
+      // 1) Remove me from friends/users lists
+      const friendUids = [...(userSettings?.friends || [])];
+      for (const fUid of friendUids) {
+        await updateDoc(doc(db, COL_USERS, fUid), { friends: arrayRemove(myUid) }).catch(()=>{});
+        await updateDoc(doc(db, COL_ACCOUNTS, fUid), { friendsCount: increment(-1) }).catch(()=>{});
+      }
+      const followingUids = [...(userSettings?.following || [])];
+      for (const tUid of followingUids) {
+        await deleteDoc(doc(db, COL_FOLLOWS, `${myUid}__${tUid}`)).catch(()=>{});
+        await updateDoc(doc(db, COL_ACCOUNTS, tUid), { followersCount: increment(-1) }).catch(()=>{});
+      }
+      // 2) Delete DM conversations / leave servers / delete owned servers
+      for (const c of conversations) {
+        if (c.isServer) {
+          if (c.ownerUid === myUid) {
+            await deleteDoc(doc(db, COL_CONV, c.id)).catch(()=>{});
+          } else {
+            await updateDoc(doc(db, COL_CONV, c.id), { participants: arrayRemove(myUid) }).catch(()=>{});
+          }
+        } else {
+          await deleteDoc(doc(db, COL_CONV, c.id)).catch(()=>{});
+        }
+      }
+      // 3) Delete friend requests & notifications involving me
+      const reqDocs = [..._friendsReqIncoming, ..._friendsReqOutgoing];
+      for (const r of reqDocs) {
+        await deleteDoc(doc(db, COL_FRIEND_REQ, r.id)).catch(()=>{});
+      }
+      for (const n of _myNotifications) {
+        await deleteDoc(doc(db, COL_NOTIFS, n.id)).catch(()=>{});
+      }
+      // 4) Delete my user doc, account doc, and username reservation so username can be reused
+      await deleteDoc(doc(db, COL_USERS, myUid)).catch(()=>{});
+      await deleteDoc(doc(db, COL_ACCOUNTS, myUid)).catch(()=>{});
+      await deleteDoc(doc(db, COL_USERNAMES, usernameLower)).catch(()=>{});
     }
-    showToast('Account deleted');
+    removeAddedAccount(myUid);
+    showToast('Account deleted — username is now free');
     $('deleteAccPasswordInput').value = '';
     settingsSubScreen.classList.add('hidden');
     settingsScreen.classList.add('hidden');
     signOut();
-  } catch(e) { showToast('Delete failed'); }
+  } catch(e) {
+    console.error(e);
+    showToast('Delete failed');
+  }
 });
 
 /* ============ Auth restore ============ */
@@ -3164,10 +3416,15 @@ $('deleteAccountBtn').addEventListener('click', async () => {
   syncThemeIcon();
   if (!firebaseReady) { setAuthMode('signin'); return; }
   try {
-    const saved = localStorage.getItem(SESSION_KEY);
-    if (saved) {
-      const acc = await fetchAccountFromFirestore(saved);
-      if (acc) { await signInUser(acc); return; }
+    const savedUid = localStorage.getItem(SESSION_KEY);
+    if (savedUid) {
+      const accSnap = await getDoc(doc(db, COL_ACCOUNTS, savedUid));
+      if (accSnap.exists()) {
+        await signInWithUid(savedUid);
+        return;
+      } else {
+        localStorage.removeItem(SESSION_KEY);
+      }
     }
   } catch(e) { console.warn('init restore:', e); }
   setAuthMode('signin');
@@ -3181,16 +3438,16 @@ document.addEventListener('click', (e) => {
   menu.classList.add('hidden');
 });
 
-/* Global unload cleanup */
+/* Unload cleanup */
 window.addEventListener('beforeunload', () => {
   if (currentUser) {
-    updateAccountOnline(currentUser.username, false);
+    updateAccountOnline(currentUser.uid, false);
     if (activeCallConvId) endCallLocal();
   }
 });
 window.addEventListener('pagehide', () => {
   if (currentUser) {
-    updateAccountOnline(currentUser.username, false);
+    updateAccountOnline(currentUser.uid, false);
     if (activeCallConvId) endCallLocal();
   }
 });
